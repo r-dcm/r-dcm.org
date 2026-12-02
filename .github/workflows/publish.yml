@@ -43,10 +43,11 @@ jobs:
         with:
           cache-version: 2
       
-      - name: Install cmdstan
+      - name: Install Stan backends
         run: |
           cmdstanr::check_cmdstan_toolchain(fix = TRUE)
           cmdstanr::install_cmdstan(cores = 2)
+          stanli::stanli_install()
         shell: Rscript {0}
 
       - name: Render and Publish

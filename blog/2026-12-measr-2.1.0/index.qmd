@@ -1,0 +1,302 @@
+---
+title: "measr 2.1.0"
+date: 2026-12-13
+subtitle: ""
+description: "A new Stan backend that doesn't need a C++ toolchain, model comparisons with the InterModel Vigorish, and corrected reliability statistics."
+image: "featured.jpg"
+image-alt: "TODO: describe featured image."
+title-block-banner: featured.jpg
+twitter-card:
+  image: "featured.jpg"
+open-graph:
+  image: "featured.jpg"
+engine: knitr
+# doi: 
+citation: true
+# one of: "deep-dive", "learn", "package", or "other" + relevant packages
+categories:
+  - package
+  - measr
+---
+
+```{r}
+#| label: setup
+#| include: false
+
+library(measr)
+library(dcmdata)
+library(wjake)
+```
+
+We're thrilled to announce the release of `{measr}` 2.1.0.
+measr is an [*R*](https://r-project.org) package for estimating and evaluating diagnostic classification models (DCMs).
+You can specify a variety of DCMs, choose a [*Stan*](https://mc-stan.org) backend and estimation method, and then evaluate the model using a wide range of model fit analyses.
+
+You can install measr from CRAN with:
+
+```{r}
+#| label: install
+#| eval: false
+
+install.packages("measr")
+```
+
+This release adds a new estimation backend, a new method for comparing models, and functions for extracting respondent classifications.
+It also fixes several reliability statistics and changes how information criteria are calculated for some models, so results from earlier versions may change.
+You can see a full list of changes in the [release notes](https://measr.r-dcm.org/news/index.html#measr-210).
+
+```{r}
+#| label: load-measr
+
+library(measr)
+```
+
+## Breaking changes
+
+Two changes in this release will alter results you calculated with earlier versions of measr.
+In both cases, results stored in a saved model object are not updated automatically, so you'll need to recalculate them.
+
+### Reliability statistics
+
+`reliability()` now returns correct values for several of the `map_reliability` statistics, which measure classification accuracy and consistency for each attribute.
+
+* `kappa_a` and `kappa_c` are now calculated as defined by @johnson2018 [Eq. 30]. The kappa values reported for the ECPE data in that article do not follow Eq. 30, so they won't match the values from measr.
+* `tetra_a` is now the squared tetrachoric correlation, also following @johnson2018.
+* `pc_prime` now uses the attribute prevalence, and no longer depends on the `threshold`.
+* Accuracy and consistency statistics are now correct when `threshold` is a named vector in a different order than the attributes in the Q-matrix.
+
+If you've added reliability information to a model with `add_reliability()`, recalculate it with `overwrite = TRUE`.
+
+```{r}
+#| label: reliability-overwrite
+#| eval: false
+
+my_model <- add_reliability(my_model, overwrite = TRUE)
+```
+
+### AIC and BIC
+
+For models estimated with `method = "optim"`, `aic()` and `bic()` now use the log-likelihood at the posterior mode.
+Previously, the rstan and cmdstanr backends used the optimizer's objective value, which is the log posterior and includes the priors.
+The new values also agree across backends: the number of parameters used for the penalty no longer counts `lp__` for models estimated with cmdstanr.
+
+To update stored values, use `force = TRUE` in `aic()` and `bic()`, or `add_criterion(overwrite = TRUE)`.
+
+## Estimate models without a C++ toolchain
+
+Up until now, estimating models with measr required compiling *Stan* code, either ahead of time (rstan) or when the model is estimated (cmdstanr).
+For many users, especially those on Windows or using computers managed by their institution, getting a working C++ toolchain is the hardest part of getting started.
+
+measr now supports a third backend: [stanli](https://github.com/seantalts/stanli), a *Stan* interpreter that runs *Stan* programs without compiling them.
+stanli isn't on CRAN yet, so you'll need to install it from r-universe, and then install its runtime library:
+
+```{r}
+#| label: install-stanli
+#| eval: false
+
+install.packages(
+  "stanli",
+  repos = c("https://seantalts.r-universe.dev", getOption("repos"))
+)
+stanli::stanli_install()
+```
+
+Once stanli is installed, use `backend = "stanli"` in `dcm_estimate()`.
+All estimation methods are supported, and all of measr's post-estimation functions work with models estimated with stanli.
+As a bonus, stanli is often much quicker at estimating models as well!
+
+```{r}
+#| label: stanli-estimate
+
+lcdm_spec <- dcm_specify(
+  qmatrix = pie_ft_qmatrix,
+  identifier = "task",
+  measurement_model = lcdm(),
+  structural_model = unconstrained()
+)
+
+pie_lcdm <- dcm_estimate(
+  dcm_spec = lcdm_spec,
+  data = pie_ft_data,
+  identifier = "student",
+  method = "mcmc",
+  backend = "stanli",
+  file = "fits/pie-stanli-lcdm"
+)
+```
+
+There are two differences to be aware of.
+First, stanli doesn't support standalone generated quantities, so measr uses rstan for those calculations (e.g., in `score()` and `loglik_array()`).
+Second, with `method = "optim"`, stanli's estimated mode includes the Jacobian adjustment, so estimates can differ slightly from those found with rstan or cmdstanr.
+
+## Comparing models with the InterModel Vigorish
+
+measr already supports several methods for comparing models, including information criteria (`aic()`, `bic()`), cross-validation (`loo()`, `waic()`), and Bayes factors (`bayes_factor()`).
+This release adds the InterModel Vigorish [IMV\; @imv-irt; @imv] with `imv()`.
+
+The IMV measures how much better one model predicts item responses than another.
+It works by translating each model's predictive accuracy into the weight of a coin with the same amount of uncertainty.
+The difference between models is then described as the expected winnings of a bet (per dollar wagered) placed by someone who knows the weight of the more accurate coin.
+Because the IMV is the expected winnings of a bet, values can be compared across models and data sets.
+For context, @imv-irt found that a 1-parameter logistic item response theory (IRT) model improved on predictions from item *p*-values with an IMV of about 0.1, and a 2-parameter logistic model improved on the 1-parameter model with an IMV of about 0.01.
+
+To demonstrate, we'll estimate another model (an HDCM model with an enforced [attribute hierarchy](../start/hierarchies/)) for the PIE field test data.
+
+```{r}
+#| label: imv-models
+
+pie_hdcm <- dcm_estimate(
+  dcm_specify(
+    qmatrix = pie_ft_qmatrix,
+    identifier = "task",
+    measurement_model = lcdm(),
+    structural_model = hdcm("L1 -> L2 -> L3")
+  ),
+  data = pie_ft_data,
+  identifier = "student",
+  method = "mcmc",
+  backend = "stanli",
+  file = "fits/pie-stanli-hdcm"
+)
+```
+
+We can then pass both models to `imv()`.
+The first model is the baseline in each comparison.
+By default, each model is also compared to a null model that predicts every response with the item's *p*-value (`null_model = "item"`).
+
+```{r}
+#| label: add-imv
+#| include: false
+
+pie_lcdm <- add_criterion(pie_lcdm, "imv")
+pie_hdcm <- add_criterion(
+  pie_hdcm,
+  "imv",
+  cv = "kfold",
+  folds = 10
+)
+```
+
+```{r}
+#| label: imv-compare
+
+imv_compare <- imv(pie_hdcm, pie_lcdm)
+imv_compare
+```
+
+A positive IMV means the enhanced model predicts responses better than the baseline.
+Both DCMs improve on the item *p*-values.
+You would win ~$0.07 for every dollar bet on each model over the null *p*-value model.
+When comparing the LCDM and HDCM directly, you'd lose <$0.01 per dollar bet on the LCDM over the HDCM, so these models perform about equally.
+
+The IMV is based on the likelihood, so it will favor more complex models if it's calculated with the same responses used to estimate the model.
+Therefore, `imv()` always uses out-of-sample predictions.
+By default (`cv = "loro"`), each response is predicted from the respondent's class probabilities based on all of their *other* responses (i.e., leave-one-response-out; LORO).
+This doesn't require estimating any new models, but the item parameters are still estimated using the response being predicted, so the IMV may still slightly favor more complex models.
+
+```{r}
+#| label: imv-lookup
+#| include: false
+
+library(tidyverse)
+
+loro_imv <- imv_compare |>
+  filter(baseline == "item", enhanced == "pie_hdcm") |>
+  pull(imv)
+
+kfold_imv <- imv(pie_hdcm, cv = "kfold", folds = 10)
+```
+
+For a stricter comparison, `cv = "kfold"` uses k-fold cross-validation, where each model is re-estimated with a portion of the responses held out.
+This takes longer, but it also gives the standard deviation of the IMV across folds as a measure of uncertainty.
+Like other model comparisons, the out-of-sample predictions can be stored in the model with `add_criterion(criterion = "imv")` so they are reused the next time you call `imv()`.
+Here we see the HDCM advantage over the null *p*-values model drops from `r fmt_digits(loro_imv, digits = 3)` to `r fmt_digits(kfold_imv$imv, digits = 3)`.
+measr also provides the standard deviation of the IMV values across the 10 folds that were estimated.
+
+```{r}
+#| label: imv-kfold
+
+imv(pie_hdcm, cv = "kfold", folds = 10)
+```
+
+You can also supply your own holdout sample with `newdata`.
+For example, if we could estimate our models using the `pie_ft_data`, but then evaluate the models using IMV with pilot data that was collected following the field test.
+
+```{r}
+#| label: imv-newdata
+
+library(tidyverse)
+
+pie_newdata <- pie_pilot_data |>
+  mutate(student = paste0(student, "_", time)) |>
+  select(any_of(colnames(pie_ft_data)))
+
+imv(pie_hdcm, pie_lcdm, newdata = pie_newdata, identifier = "student")
+```
+
+Here we see an even bigger advantage for our models over the null *p*-values model, but still similar performance between the LCDM and HDCM models (as we saw with the default LORO).
+
+## Extracting classifications
+
+```{r}
+#| label: add-resp-results
+#| include: false
+
+pie_hdcm <- add_respondent_estimates(pie_hdcm)
+```
+
+measr has always reported respondents' class and attribute probabilities.
+Often, however, we need to make a decision about each respondent: which profile they most likely belong to, or whether they are proficient on each attribute.
+`measr_extract()` can now return these classifications directly.
+
+`what = "profile_classification"` returns the most likely profile for each respondent.
+
+```{r}
+#| label: profile-class
+
+measr_extract(pie_hdcm, what = "profile_classification")
+```
+
+`what = "attribute_classification"` returns a binary classification for each respondent on each attribute.
+Respondents are classified as proficient (`1`) when their attribute probability is greater than or equal to the `threshold`.
+The `threshold` defaults to 0.5, and can be a single value for all attributes or a separate value for each attribute.
+
+```{r}
+#| label: attribute-class
+
+measr_extract(
+  pie_hdcm,
+  what = "attribute_classification",
+  threshold = c(L1 = 0.6, L2 = 0.5, L3 = 0.5)
+)
+```
+
+Thresholds also matter for reliability.
+`reliability()` now reports the threshold used for each attribute in the `map_reliability` accuracy and consistency tables, and `measr_extract(what = "classification_reliability")` gains `threshold` and `force` arguments.
+If the reliability information stored in a model was calculated with a different threshold than the one you request, measr will warn you.
+
+## Other improvements
+
+* Log marginal likelihoods and Bayes factors (`log_mll()` and `bayes_factor()`) are now available for models estimated with cmdstanr, using `method = "mcmc"` or `method = "variational"`. `bayes_factor()` also now returns valid posterior probabilities when there are large differences between models.
+
+* `score()` now calculates new respondent estimates when `newdata` is provided, instead of returning the estimates stored in the model. Respondents in `newdata` are also now labeled with their own identifiers.
+
+* measr has fewer dependencies. dtplyr, fs, glue, imv, matrixStats, and psych are no longer imported, and bridgesampling is now suggested. You'll be prompted to install bridgesampling if you use a function that needs it.
+
+* `fit_ppmc()` is faster when calculating conditional probabilities (`item_fit = "conditional_prob"`).
+
+## Acknowledgments {.appendix}
+
+```{r}
+#| label: find-thanks
+#| include: false
+#| eval: false
+
+usethis::use_tidy_thanks("r-dcm/measr", from = "v2.0.0")
+```
+
+A big thank you [&#x0040;chenyangsu](https://github.com/chenyangsu) who helped resolve [an issue](https://github.com/r-dcm/measr/pull/97) related to how measr handles new data in `score()`.
+
+The research reported here was supported by the Institute of Education Sciences, U.S. Department of Education, through Grants [R305D210045](https://ies.ed.gov/use-work/awards/improving-software-and-methods-estimating-diagnostic-classification-models-and-evaluating-model-fit?ID=4546) and [R305D240032](https://ies.ed.gov/use-work/awards/expanding-functionality-and-accessibility-software-diagnostic-measurement?ID=6075) to the University of Kansas Center for Research, Inc., ATLAS. The opinions expressed are those of the authors and do not represent the views of the Institute or the U.S. Department of Education.
+
+Featured photo by <a href="https://unsplash.com/@siora18?utm_source=unsplash&amp;utm_medium=referral&amp;utm_content=creditCopyText">Siora Photography</a> on <a href="https://unsplash.com/photos/selective-focus-photography-of-tape-measure-cixohzDpNIo?utm_source=unsplash&amp;utm_medium=referral&amp;utm_content=creditCopyText">Unsplash</a>.

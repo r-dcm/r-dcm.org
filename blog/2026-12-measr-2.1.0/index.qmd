@@ -26,6 +26,7 @@ categories:
 library(measr)
 library(dcmdata)
 library(wjake)
+library(stanli)
 ```
 
 We're thrilled to announce the release of `{measr}` 2.1.0.

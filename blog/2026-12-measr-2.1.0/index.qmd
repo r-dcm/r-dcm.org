@@ -1,10 +1,10 @@
 ---
 title: "measr 2.1.0"
-date: 2026-12-13
+date: 2026-12-10
 subtitle: ""
 description: "A new Stan backend that doesn't need a C++ toolchain, model comparisons with the InterModel Vigorish, and corrected reliability statistics."
 image: "featured.jpg"
-image-alt: "TODO: describe featured image."
+image-alt: "Unraveled measuring tape."
 title-block-banner: featured.jpg
 twitter-card:
   image: "featured.jpg"

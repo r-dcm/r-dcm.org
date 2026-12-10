@@ -11,7 +11,648 @@
 <description>r-dcm blog</description>
 <language>en</language>
 <generator>quarto-1.11.9</generator>
-<lastBuildDate>Sat, 04 Apr 2026 00:00:00 GMT</lastBuildDate>
+<lastBuildDate>Sun, 13 Dec 2026 00:00:00 GMT</lastBuildDate>
+<item>
+  <title>measr 2.1.0</title>
+  <dc:creator>W. Jake Thompson</dc:creator>
+  <link>https://r-dcm.org/blog/2026-12-measr-2.1.0/</link>
+  <description><![CDATA[ <p>We’re thrilled to announce the release of <a href="https://measr.r-dcm.org">measr</a> 2.1.0. measr is an <a href="https://r-project.org"><em>R</em></a> package for estimating and evaluating diagnostic classification models (DCMs). You can specify a variety of DCMs, choose a <a href="https://mc-stan.org"><em>Stan</em></a> backend and estimation method, and then evaluate the model using a wide range of model fit analyses.</p>
+<p>You can install measr from CRAN with:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1" style="background: #f1f3f5;"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"><a href="https://rdrr.io/r/utils/install.packages.html">install.packages</a></span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">(</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"measr"</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">)</span></span></code></pre></div></div>
+</div>
+<p>This release adds a new estimation backend, a new method for comparing models, and functions for extracting respondent classifications. It also fixes several reliability statistics and changes how information criteria are calculated for some models, so results from earlier versions may change. You can see a full list of changes in the <a href="https://measr.r-dcm.org/news/index.html#measr-210">release notes</a>.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2" style="background: #f1f3f5;"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;"><a href="https://rdrr.io/r/base/library.html">library</a></span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">(</span><span class="va" style="color: #111111;
+background-color: null;
+font-style: inherit;"><a href="https://measr.r-dcm.org">measr</a></span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">)</span></span></code></pre></div></div>
+</div>
+<section id="breaking-changes" class="level2"><h2 class="anchored" data-anchor-id="breaking-changes">Breaking changes</h2>
+<p>Two changes in this release will alter results you calculated with earlier versions of measr. In both cases, results stored in a saved model object are not updated automatically, so you’ll need to recalculate them.</p>
+<section id="reliability-statistics" class="level3"><h3 class="anchored" data-anchor-id="reliability-statistics">Reliability statistics</h3>
+<p><code><a href="https://measr.r-dcm.org/reference/reliability.html">reliability()</a></code> now returns correct values for several of the <code>map_reliability</code> statistics, which measure classification accuracy and consistency for each attribute.</p>
+<ul>
+<li>
+<code>kappa_a</code> and <code>kappa_c</code> are now calculated as defined by <span class="citation" data-cites="johnson2018">Johnson &amp; Sinharay (2018, Eq. 30)</span>. The kappa values reported for the ECPE data in that article do not follow Eq. 30, so they won’t match the values from measr.</li>
+<li>
+<code>tetra_a</code> is now the squared tetrachoric correlation, also following <span class="citation" data-cites="johnson2018">Johnson &amp; Sinharay (2018)</span>.</li>
+<li>
+<code>pc_prime</code> now uses the attribute prevalence, and no longer depends on the <code>threshold</code>.</li>
+<li>Accuracy and consistency statistics are now correct when <code>threshold</code> is a named vector in a different order than the attributes in the Q-matrix.</li>
+</ul>
+<p>If you’ve added reliability information to a model with <code><a href="https://measr.r-dcm.org/reference/model_evaluation.html">add_reliability()</a></code>, recalculate it with <code>overwrite = TRUE</code>.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3" style="background: #f1f3f5;"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va" style="color: #111111;
+background-color: null;
+font-style: inherit;">my_model</span> <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">&lt;-</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"><a href="https://measr.r-dcm.org/reference/model_evaluation.html">add_reliability</a></span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">(</span><span class="va" style="color: #111111;
+background-color: null;
+font-style: inherit;">my_model</span>, overwrite <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="cn" style="color: #8f5902;
+background-color: null;
+font-style: inherit;">TRUE</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">)</span></span></code></pre></div></div>
+</div>
+</section><section id="aic-and-bic" class="level3"><h3 class="anchored" data-anchor-id="aic-and-bic">AIC and BIC</h3>
+<p>For models estimated with <code>method = "optim"</code>, <code><a href="https://measr.r-dcm.org/reference/aic-bic.html">aic()</a></code> and <code><a href="https://measr.r-dcm.org/reference/aic-bic.html">bic()</a></code> now use the log-likelihood at the posterior mode. Previously, the rstan and cmdstanr backends used the optimizer’s objective value, which is the log posterior and includes the priors. The new values also agree across backends: the number of parameters used for the penalty no longer counts <code>lp__</code> for models estimated with cmdstanr.</p>
+<p>To update stored values, use <code>force = TRUE</code> in <code><a href="https://measr.r-dcm.org/reference/aic-bic.html">aic()</a></code> and <code><a href="https://measr.r-dcm.org/reference/aic-bic.html">bic()</a></code>, or <code>add_criterion(overwrite = TRUE)</code>.</p>
+</section></section><section id="estimate-models-without-a-c-toolchain" class="level2"><h2 class="anchored" data-anchor-id="estimate-models-without-a-c-toolchain">Estimate models without a C++ toolchain</h2>
+<p>Up until now, estimating models with measr required compiling <em>Stan</em> code, either ahead of time (rstan) or when the model is estimated (cmdstanr). For many users, especially those on Windows or using computers managed by their institution, getting a working C++ toolchain is the hardest part of getting started.</p>
+<p>measr now supports a third backend: <a href="https://github.com/seantalts/stanli">stanli</a>, a <em>Stan</em> interpreter that runs <em>Stan</em> programs without compiling them. stanli isn’t on CRAN yet, so you’ll need to install it from r-universe, and then install its runtime library:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4" style="background: #f1f3f5;"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"><a href="https://rdrr.io/r/utils/install.packages.html">install.packages</a></span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">(</span></span>
+<span>  <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"stanli"</span>,</span>
+<span>  repos <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">(</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"https://seantalts.r-universe.dev"</span>, <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"><a href="https://rdrr.io/r/base/options.html">getOption</a></span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">(</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"repos"</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">)</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">)</span></span>
+<span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">)</span></span>
+<span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">stanli</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">::</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"><a href="https://rdrr.io/pkg/stanli/man/stanli_install.html">stanli_install</a></span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">(</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">)</span></span></code></pre></div></div>
+</div>
+<p>Once stanli is installed, use <code>backend = "stanli"</code> in <code><a href="https://measr.r-dcm.org/reference/dcm_estimate.html">dcm_estimate()</a></code>. All estimation methods are supported, and all of measr’s post-estimation functions work with models estimated with stanli. As a bonus, stanli is often much quicker at estimating models as well!</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5" style="background: #f1f3f5;"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va" style="color: #111111;
+background-color: null;
+font-style: inherit;">lcdm_spec</span> <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">&lt;-</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"><a href="https://dcmstan.r-dcm.org/reference/dcm_specify.html">dcm_specify</a></span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">(</span></span>
+<span>  qmatrix <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="va" style="color: #111111;
+background-color: null;
+font-style: inherit;">pie_ft_qmatrix</span>,</span>
+<span>  identifier <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"task"</span>,</span>
+<span>  measurement_model <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"><a href="https://dcmstan.r-dcm.org/reference/measurement-model.html">lcdm</a></span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">(</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">)</span>,</span>
+<span>  structural_model <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"><a href="https://dcmstan.r-dcm.org/reference/structural-model.html">unconstrained</a></span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">(</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">)</span></span>
+<span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">)</span></span>
+<span></span>
+<span><span class="va" style="color: #111111;
+background-color: null;
+font-style: inherit;">pie_lcdm</span> <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">&lt;-</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"><a href="https://measr.r-dcm.org/reference/dcm_estimate.html">dcm_estimate</a></span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">(</span></span>
+<span>  dcm_spec <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="va" style="color: #111111;
+background-color: null;
+font-style: inherit;">lcdm_spec</span>,</span>
+<span>  data <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="va" style="color: #111111;
+background-color: null;
+font-style: inherit;">pie_ft_data</span>,</span>
+<span>  identifier <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"student"</span>,</span>
+<span>  method <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"mcmc"</span>,</span>
+<span>  backend <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"stanli"</span>,</span>
+<span>  file <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"fits/pie-stanli-lcdm"</span></span>
+<span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">)</span></span></code></pre></div></div>
+</div>
+<p>There are two differences to be aware of. First, stanli doesn’t support standalone generated quantities, so measr uses rstan for those calculations (e.g., in <code><a href="https://measr.r-dcm.org/reference/score.html">score()</a></code> and <code><a href="https://measr.r-dcm.org/reference/loglik_array.html">loglik_array()</a></code>). Second, with <code>method = "optim"</code>, stanli’s estimated mode includes the Jacobian adjustment, so estimates can differ slightly from those found with rstan or cmdstanr.</p>
+</section><section id="comparing-models-with-the-intermodel-vigorish" class="level2"><h2 class="anchored" data-anchor-id="comparing-models-with-the-intermodel-vigorish">Comparing models with the InterModel Vigorish</h2>
+<p>measr already supports several methods for comparing models, including information criteria (<code><a href="https://measr.r-dcm.org/reference/aic-bic.html">aic()</a></code>, <code><a href="https://measr.r-dcm.org/reference/aic-bic.html">bic()</a></code>), cross-validation (<code><a href="https://mc-stan.org/loo/reference/loo.html">loo()</a></code>, <code><a href="https://mc-stan.org/loo/reference/waic.html">waic()</a></code>), and Bayes factors (<code><a href="https://measr.r-dcm.org/reference/bayes_factor.html">bayes_factor()</a></code>). This release adds the InterModel Vigorish <span class="citation" data-cites="imv-irt imv">(IMV; Domingue et al., 2024, 2025)</span> with <code><a href="https://measr.r-dcm.org/reference/imv.html">imv()</a></code>.</p>
+<p>The IMV measures how much better one model predicts item responses than another. It works by translating each model’s predictive accuracy into the weight of a coin with the same amount of uncertainty. The difference between models is then described as the expected winnings of a bet (per dollar wagered) placed by someone who knows the weight of the more accurate coin. Because the IMV is the expected winnings of a bet, values can be compared across models and data sets. For context, <span class="citation" data-cites="imv-irt">Domingue et al. (2024)</span> found that a 1-parameter logistic item response theory (IRT) model improved on predictions from item <em>p</em>-values with an IMV of about 0.1, and a 2-parameter logistic model improved on the 1-parameter model with an IMV of about 0.01.</p>
+<p>To demonstrate, we’ll estimate another model (an HDCM model with an enforced <a href="../start/hierarchies/">attribute hierarchy</a>) for the PIE field test data.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6" style="background: #f1f3f5;"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va" style="color: #111111;
+background-color: null;
+font-style: inherit;">pie_hdcm</span> <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">&lt;-</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"><a href="https://measr.r-dcm.org/reference/dcm_estimate.html">dcm_estimate</a></span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">(</span></span>
+<span>  <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"><a href="https://dcmstan.r-dcm.org/reference/dcm_specify.html">dcm_specify</a></span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">(</span></span>
+<span>    qmatrix <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="va" style="color: #111111;
+background-color: null;
+font-style: inherit;">pie_ft_qmatrix</span>,</span>
+<span>    identifier <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"task"</span>,</span>
+<span>    measurement_model <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"><a href="https://dcmstan.r-dcm.org/reference/measurement-model.html">lcdm</a></span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">(</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">)</span>,</span>
+<span>    structural_model <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"><a href="https://dcmstan.r-dcm.org/reference/structural-model.html">hdcm</a></span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">(</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"L1 -&gt; L2 -&gt; L3"</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">)</span></span>
+<span>  <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">)</span>,</span>
+<span>  data <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="va" style="color: #111111;
+background-color: null;
+font-style: inherit;">pie_ft_data</span>,</span>
+<span>  identifier <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"student"</span>,</span>
+<span>  method <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"mcmc"</span>,</span>
+<span>  backend <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"stanli"</span>,</span>
+<span>  file <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"fits/pie-stanli-hdcm"</span></span>
+<span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">)</span></span></code></pre></div></div>
+</div>
+<p>We can then pass both models to <code><a href="https://measr.r-dcm.org/reference/imv.html">imv()</a></code>. The first model is the baseline in each comparison. By default, each model is also compared to a null model that predicts every response with the item’s <em>p</em>-value (<code>null_model = "item"</code>).</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7" style="background: #f1f3f5;"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va" style="color: #111111;
+background-color: null;
+font-style: inherit;">imv_compare</span> <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">&lt;-</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"><a href="https://measr.r-dcm.org/reference/imv.html">imv</a></span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">(</span><span class="va" style="color: #111111;
+background-color: null;
+font-style: inherit;">pie_hdcm</span>, <span class="va" style="color: #111111;
+background-color: null;
+font-style: inherit;">pie_lcdm</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">)</span></span>
+<span><span class="va" style="color: #111111;
+background-color: null;
+font-style: inherit;">imv_compare</span></span>
+<span><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">#&gt; # A tibble: 3 × 3</span></span>
+<span><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">#&gt;   baseline enhanced      imv</span></span>
+<span><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">#&gt;   &lt;chr&gt;    &lt;chr&gt;       &lt;dbl&gt;</span></span>
+<span><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">#&gt; 1 item     pie_hdcm  0.0754 </span></span>
+<span><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">#&gt; 2 item     pie_lcdm  0.0742 </span></span>
+<span><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">#&gt; 3 pie_hdcm pie_lcdm -0.00114</span></span></code></pre></div></div>
+</div>
+<p>A positive IMV means the enhanced model predicts responses better than the baseline. Both DCMs improve on the item <em>p</em>-values. You would win ~$0.07 for every dollar bet on each model over the null <em>p</em>-value model. When comparing the LCDM and HDCM directly, you’d lose &lt;$0.01 per dollar bet on the LCDM over the HDCM, so these models perform about equally.</p>
+<p>The IMV is based on the likelihood, so it will favor more complex models if it’s calculated with the same responses used to estimate the model. Therefore, <code><a href="https://measr.r-dcm.org/reference/imv.html">imv()</a></code> always uses out-of-sample predictions. By default (<code>cv = "loro"</code>), each response is predicted from the respondent’s class probabilities based on all of their <em>other</em> responses (i.e., leave-one-response-out; LORO). This doesn’t require estimating any new models, but the item parameters are still estimated using the response being predicted, so the IMV may still slightly favor more complex models.</p>
+<p>For a stricter comparison, <code>cv = "kfold"</code> uses k-fold cross-validation, where each model is re-estimated with a portion of the responses held out. This takes longer, but it also gives the standard deviation of the IMV across folds as a measure of uncertainty. Like other model comparisons, the out-of-sample predictions can be stored in the model with <code>add_criterion(criterion = "imv")</code> so they are reused the next time you call <code><a href="https://measr.r-dcm.org/reference/imv.html">imv()</a></code>. Here we see the HDCM advantage over the null <em>p</em>-values model drops from 0.075 to 0.065. measr also provides the standard deviation of the IMV values across the 10 folds that were estimated.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8" style="background: #f1f3f5;"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"><a href="https://measr.r-dcm.org/reference/imv.html">imv</a></span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">(</span><span class="va" style="color: #111111;
+background-color: null;
+font-style: inherit;">pie_hdcm</span>, cv <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"kfold"</span>, folds <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">10</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">)</span></span>
+<span><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">#&gt; # A tibble: 1 × 4</span></span>
+<span><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">#&gt;   baseline enhanced    imv imv_sd</span></span>
+<span><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">#&gt;   &lt;chr&gt;    &lt;chr&gt;     &lt;dbl&gt;  &lt;dbl&gt;</span></span>
+<span><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">#&gt; 1 item     pie_hdcm 0.0648 0.0309</span></span></code></pre></div></div>
+</div>
+<p>You can also supply your own holdout sample with <code>newdata</code>. For example, if we could estimate our models using the <code>pie_ft_data</code>, but then evaluate the models using IMV with pilot data that was collected following the field test.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9" style="background: #f1f3f5;"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;"><a href="https://rdrr.io/r/base/library.html">library</a></span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">(</span><span class="va" style="color: #111111;
+background-color: null;
+font-style: inherit;"><a href="https://tidyverse.tidyverse.org">tidyverse</a></span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">)</span></span>
+<span></span>
+<span><span class="va" style="color: #111111;
+background-color: null;
+font-style: inherit;">pie_newdata</span> <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">&lt;-</span> <span class="va" style="color: #111111;
+background-color: null;
+font-style: inherit;">pie_pilot_data</span> <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">|&gt;</span></span>
+<span>  <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"><a href="https://dplyr.tidyverse.org/reference/mutate.html">mutate</a></span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">(</span>student <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"><a href="https://rdrr.io/r/base/paste.html">paste0</a></span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">(</span><span class="va" style="color: #111111;
+background-color: null;
+font-style: inherit;">student</span>, <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"_"</span>, <span class="va" style="color: #111111;
+background-color: null;
+font-style: inherit;">time</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">)</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">)</span> <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">|&gt;</span></span>
+<span>  <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"><a href="https://dplyr.tidyverse.org/reference/select.html">select</a></span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">(</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"><a href="https://tidyselect.r-lib.org/reference/all_of.html">any_of</a></span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">(</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"><a href="https://rdrr.io/r/base/colnames.html">colnames</a></span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">(</span><span class="va" style="color: #111111;
+background-color: null;
+font-style: inherit;">pie_ft_data</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">)</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">)</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">)</span></span>
+<span></span>
+<span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"><a href="https://measr.r-dcm.org/reference/imv.html">imv</a></span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">(</span><span class="va" style="color: #111111;
+background-color: null;
+font-style: inherit;">pie_hdcm</span>, <span class="va" style="color: #111111;
+background-color: null;
+font-style: inherit;">pie_lcdm</span>, newdata <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="va" style="color: #111111;
+background-color: null;
+font-style: inherit;">pie_newdata</span>, identifier <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"student"</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">)</span></span>
+<span><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">#&gt; # A tibble: 3 × 3</span></span>
+<span><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">#&gt;   baseline enhanced      imv</span></span>
+<span><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">#&gt;   &lt;chr&gt;    &lt;chr&gt;       &lt;dbl&gt;</span></span>
+<span><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">#&gt; 1 item     pie_hdcm  0.151  </span></span>
+<span><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">#&gt; 2 item     pie_lcdm  0.144  </span></span>
+<span><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">#&gt; 3 pie_hdcm pie_lcdm -0.00595</span></span></code></pre></div></div>
+</div>
+<p>Here we see an even bigger advantage for our models over the null <em>p</em>-values model, but still similar performance between the LCDM and HDCM models (as we saw with the default LORO).</p>
+</section><section id="extracting-classifications" class="level2"><h2 class="anchored" data-anchor-id="extracting-classifications">Extracting classifications</h2>
+<p>measr has always reported respondents’ class and attribute probabilities. Often, however, we need to make a decision about each respondent: which profile they most likely belong to, or whether they are proficient on each attribute. <code><a href="https://measr.r-dcm.org/reference/measr_extract.html">measr_extract()</a></code> can now return these classifications directly.</p>
+<p><code>what = "profile_classification"</code> returns the most likely profile for each respondent.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10" style="background: #f1f3f5;"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"><a href="https://measr.r-dcm.org/reference/measr_extract.html">measr_extract</a></span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">(</span><span class="va" style="color: #111111;
+background-color: null;
+font-style: inherit;">pie_hdcm</span>, what <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"profile_classification"</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">)</span></span>
+<span><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">#&gt; # A tibble: 172 × 2</span></span>
+<span><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">#&gt;    student class  </span></span>
+<span><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">#&gt;    &lt;chr&gt;   &lt;chr&gt;  </span></span>
+<span><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">#&gt;  1 8978593 [1,1,1]</span></span>
+<span><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">#&gt;  2 5231294 [1,1,1]</span></span>
+<span><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">#&gt;  3 3681220 [1,1,0]</span></span>
+<span><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">#&gt;  4 7763384 [1,1,0]</span></span>
+<span><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">#&gt;  5 1913897 [1,1,0]</span></span>
+<span><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">#&gt;  6 0692477 [1,1,1]</span></span>
+<span><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">#&gt;  7 6961042 [1,1,0]</span></span>
+<span><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">#&gt;  8 4241777 [1,1,0]</span></span>
+<span><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">#&gt;  9 3068583 [1,1,0]</span></span>
+<span><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">#&gt; 10 6607413 [1,1,0]</span></span>
+<span><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">#&gt; # ℹ 162 more rows</span></span></code></pre></div></div>
+</div>
+<p><code>what = "attribute_classification"</code> returns a binary classification for each respondent on each attribute. Respondents are classified as proficient (<code>1</code>) when their attribute probability is greater than or equal to the <code>threshold</code>. The <code>threshold</code> defaults to 0.5, and can be a single value for all attributes or a separate value for each attribute.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11" style="background: #f1f3f5;"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"><a href="https://measr.r-dcm.org/reference/measr_extract.html">measr_extract</a></span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">(</span></span>
+<span>  <span class="va" style="color: #111111;
+background-color: null;
+font-style: inherit;">pie_hdcm</span>,</span>
+<span>  what <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"attribute_classification"</span>,</span>
+<span>  threshold <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">(</span>L1 <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.6</span>, L2 <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.5</span>, L3 <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.5</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">)</span></span>
+<span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">)</span></span>
+<span><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">#&gt; # A tibble: 172 × 4</span></span>
+<span><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">#&gt;    student    L1    L2    L3</span></span>
+<span><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">#&gt;    &lt;chr&gt;   &lt;int&gt; &lt;int&gt; &lt;int&gt;</span></span>
+<span><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">#&gt;  1 8978593     1     1     1</span></span>
+<span><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">#&gt;  2 5231294     1     1     1</span></span>
+<span><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">#&gt;  3 3681220     1     1     0</span></span>
+<span><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">#&gt;  4 7763384     1     1     0</span></span>
+<span><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">#&gt;  5 1913897     1     1     0</span></span>
+<span><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">#&gt;  6 0692477     1     1     1</span></span>
+<span><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">#&gt;  7 6961042     1     1     0</span></span>
+<span><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">#&gt;  8 4241777     1     1     0</span></span>
+<span><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">#&gt;  9 3068583     1     1     0</span></span>
+<span><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">#&gt; 10 6607413     1     1     0</span></span>
+<span><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">#&gt; # ℹ 162 more rows</span></span></code></pre></div></div>
+</div>
+<p>Thresholds also matter for reliability. <code><a href="https://measr.r-dcm.org/reference/reliability.html">reliability()</a></code> now reports the threshold used for each attribute in the <code>map_reliability</code> accuracy and consistency tables, and <code>measr_extract(what = "classification_reliability")</code> gains <code>threshold</code> and <code>force</code> arguments. If the reliability information stored in a model was calculated with a different threshold than the one you request, measr will warn you.</p>
+</section><section id="other-improvements" class="level2"><h2 class="anchored" data-anchor-id="other-improvements">Other improvements</h2>
+<ul>
+<li><p>Log marginal likelihoods and Bayes factors (<code><a href="https://measr.r-dcm.org/reference/log_mll.html">log_mll()</a></code> and <code><a href="https://measr.r-dcm.org/reference/bayes_factor.html">bayes_factor()</a></code>) are now available for models estimated with cmdstanr, using <code>method = "mcmc"</code> or <code>method = "variational"</code>. <code><a href="https://measr.r-dcm.org/reference/bayes_factor.html">bayes_factor()</a></code> also now returns valid posterior probabilities when there are large differences between models.</p></li>
+<li><p><code><a href="https://measr.r-dcm.org/reference/score.html">score()</a></code> now calculates new respondent estimates when <code>newdata</code> is provided, instead of returning the estimates stored in the model. Respondents in <code>newdata</code> are also now labeled with their own identifiers.</p></li>
+<li><p>measr has fewer dependencies. dtplyr, fs, glue, imv, matrixStats, and psych are no longer imported, and bridgesampling is now suggested. You’ll be prompted to install bridgesampling if you use a function that needs it.</p></li>
+<li><p><code><a href="https://measr.r-dcm.org/reference/fit_ppmc.html">fit_ppmc()</a></code> is faster when calculating conditional probabilities (<code>item_fit = "conditional_prob"</code>).</p></li>
+</ul></section><div id="quarto-appendix" class="default"><section id="acknowledgments" class="level2 appendix"><h2 class="anchored quarto-appendix-heading">Acknowledgments</h2><div class="quarto-appendix-contents">
+<p>A big thank you <a href="https://github.com/chenyangsu">@chenyangsu</a> who helped resolve <a href="https://github.com/r-dcm/measr/pull/97">an issue</a> related to how measr handles new data in <code><a href="https://measr.r-dcm.org/reference/score.html">score()</a></code>.</p>
+<p>The research reported here was supported by the Institute of Education Sciences, U.S. Department of Education, through Grants <a href="https://ies.ed.gov/use-work/awards/improving-software-and-methods-estimating-diagnostic-classification-models-and-evaluating-model-fit?ID=4546">R305D210045</a> and <a href="https://ies.ed.gov/use-work/awards/expanding-functionality-and-accessibility-software-diagnostic-measurement?ID=6075">R305D240032</a> to the University of Kansas Center for Research, Inc., ATLAS. The opinions expressed are those of the authors and do not represent the views of the Institute or the U.S. Department of Education.</p>
+<p>Featured photo by <a href="https://unsplash.com/@siora18?utm_source=unsplash&amp;utm_medium=referral&amp;utm_content=creditCopyText">Siora Photography</a> on <a href="https://unsplash.com/photos/selective-focus-photography-of-tape-measure-cixohzDpNIo?utm_source=unsplash&amp;utm_medium=referral&amp;utm_content=creditCopyText">Unsplash</a>.</p>
+
+
+
+</div></section><section class="quarto-appendix-contents" id="quarto-bibliography"><h2 class="anchored quarto-appendix-heading">References</h2><div id="refs" class="references csl-bib-body hanging-indent" data-entry-spacing="0" data-line-spacing="2">
+<div id="ref-imv-irt" class="csl-entry">
+Domingue, B. W., Kanopka, K., Kapoor, R., Pohl, S., Chalmers, R. P., Rahal, C., &amp; Rhemtulla, M. (2024). The <span>InterModel</span> <span>Vigorish</span> as a lens for understanding (and quantifying) the value of item response models for dichotomously coded items. <em>Psychometrika</em>, <em>89</em>(3), 1034–1054. <a href="https://doi.org/10.1007/s11336-024-09977-2">https://doi.org/10.1007/s11336-024-09977-2</a>
+</div>
+<div id="ref-imv" class="csl-entry">
+Domingue, B. W., Rahal, C., Faul, J., Freese, J., Kanopka, K., Rigos, A., Stenhaug, B., &amp; Tripathi, A. S. (2025). The <span>InterModel</span> <span>Vigorish</span> (<span>IMV</span>) as a flexible and portable approach for quantifying predictive accuracy with binary outcomes. <em>PLOS ONE</em>, <em>20</em>(3), e0316491. <a href="https://doi.org/10.1371/journal.pone.0316491">https://doi.org/10.1371/journal.pone.0316491</a>
+</div>
+<div id="ref-johnson2018" class="csl-entry">
+Johnson, M. S., &amp; Sinharay, S. (2018). Measures of agreement to assess attribute-level classification accuracy and consistency for cognitive diagnostic assessments. <em>Journal of Educational Measurement</em>, <em>55</em>(4), 635–664. <a href="https://doi.org/10.1111/jedm.12196">https://doi.org/10.1111/jedm.12196</a>
+</div>
+</div></section><section class="quarto-appendix-contents" id="quarto-citation"><h2 class="anchored quarto-appendix-heading">Citation</h2><div><div class="quarto-appendix-secondary-label">BibTeX citation:</div><div class="code-copy-outer-scaffold"><pre class="sourceCode quarto-appendix-bibtex code-with-copy"><code class="sourceCode bibtex">@online{thompson2026,
+  author = {Thompson, W. Jake},
+  title = {Measr 2.1.0},
+  date = {2026-12-13},
+  url = {https://r-dcm.org/blog/2026-12-measr-2.1.0/},
+  langid = {en}
+}
+</code></pre></div><div class="quarto-appendix-secondary-label">For attribution, please cite this work as:</div><div id="ref-thompson2026" class="csl-entry quarto-appendix-citeas">
+Thompson, W. J. (2026, December 13). <em>measr 2.1.0</em>. <a href="https://r-dcm.org/blog/2026-12-measr-2.1.0/">https://r-dcm.org/blog/2026-12-measr-2.1.0/</a>
+</div></div></section></div> ]]></description>
+  <category>package</category>
+  <category>measr</category>
+  <guid>https://r-dcm.org/blog/2026-12-measr-2.1.0/</guid>
+  <pubDate>Sun, 13 Dec 2026 00:00:00 GMT</pubDate>
+  <media:content url="https://r-dcm.org/blog/2026-12-measr-2.1.0/featured.jpg" medium="image" type="image/jpeg" height="96" width="144"/>
+</item>
 <item>
   <title>A diagnostic assessment case study</title>
   <dc:creator>W. Jake Thompson</dc:creator>
@@ -705,7 +1346,7 @@ font-style: inherit;">"Measured attributes"</span><span class="op" style="color:
 background-color: null;
 font-style: inherit;">)</span></span></code></pre></div></div>
 </details><div class="cell-output-display">
-<div id="fig-pvalue-plot" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Scatter plot showing item p-values on the x-axis and attribute combinations from the Q-matrix on the y-axis." data-fig-align="center">
+<div id="fig-pvalue-plot" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center" alt="Scatter plot showing item p-values on the x-axis and attribute combinations from the Q-matrix on the y-axis.">
 <figure class="quarto-float quarto-float-fig figure"><div aria-describedby="fig-pvalue-plot-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <img src="https://r-dcm.org/start/case-study/index_files/figure-html/fig-pvalue-plot-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:90.0%" alt="Scatter plot showing item p-values on the x-axis and attribute combinations from the Q-matrix on the y-axis.">
 </div>
@@ -1575,7 +2216,7 @@ font-style: inherit;">)</span><span class="op" style="color: #5E5E5E;
 background-color: null;
 font-style: inherit;">)</span></span></code></pre></div></div>
 </details><div class="cell-output-display">
-<div id="fig-rawscore-dist" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Line plot showing the observed number of students at each raw score point, superimposed over an interval showing the expected number of students at each score point according to the estimated model." data-fig-align="center">
+<div id="fig-rawscore-dist" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center" alt="Line plot showing the observed number of students at each raw score point, superimposed over an interval showing the expected number of students at each score point according to the estimated model.">
 <figure class="quarto-float quarto-float-fig figure"><div aria-describedby="fig-rawscore-dist-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <img src="https://r-dcm.org/start/case-study/index_files/figure-html/fig-rawscore-dist-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:90.0%" alt="Line plot showing the observed number of students at each raw score point, superimposed over an interval showing the expected number of students at each score point according to the estimated model.">
 </div>
@@ -1957,7 +2598,7 @@ font-style: inherit;">NULL</span><span class="op" style="color: #5E5E5E;
 background-color: null;
 font-style: inherit;">)</span></span></code></pre></div></div>
 </details><div class="cell-output-display">
-<div id="fig-strc-compare" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Bar chart showing class base rats on the x-axis and profiles on the y-axis." data-fig-align="center">
+<div id="fig-strc-compare" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center" alt="Bar chart showing class base rats on the x-axis and profiles on the y-axis.">
 <figure class="quarto-float quarto-float-fig figure"><div aria-describedby="fig-strc-compare-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <img src="https://r-dcm.org/start/case-study/index_files/figure-html/fig-strc-compare-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:90.0%" alt="Bar chart showing class base rats on the x-axis and profiles on the y-axis.">
 </div>
@@ -2073,30 +2714,29 @@ font-style: inherit;">#&gt; 3 L3           0.924       0.864</span></span></code
 <pre><code>#&gt; ─ Session info ─────────────────────────────────────────────────────
 #&gt;  version      R version 4.6.2 (2026-10-29)
 #&gt;  language     (EN)
-#&gt;  date         2026-11-16
+#&gt;  date         2026-12-10
 #&gt;  pandoc       3.8.3
 #&gt;  quarto       1.11.9
 #&gt;  Stan (rstan) 2.39.0
 #&gt; 
 #&gt; ─ Packages ─────────────────────────────────────────────────────────
-#&gt;  package          version     date (UTC) source
-#&gt;  bridgesampling   1.2-1       2025-11-19 RSPM
-#&gt;  dcmdata          0.2.0       2026-03-10 RSPM
-#&gt;  dcmstan          0.1.0       2025-11-24 RSPM
-#&gt;  dplyr            1.2.1       2026-04-03 RSPM
-#&gt;  forcats          1.0.1       2025-09-25 RSPM
-#&gt;  ggplot2          4.0.3       2026-04-22 RSPM
-#&gt;  loo              2.10.1.9000 2026-11-16 repository (https://github.com/stan-dev/loo@b22ea49)
-#&gt;  lubridate        1.9.5       2026-02-04 RSPM
-#&gt;  measr            2.0.1       2026-03-27 RSPM
-#&gt;  posterior        1.7.1       2026-11-16 repository (https://github.com/stan-dev/posterior@6dd1e12)
-#&gt;  purrr            1.2.2       2026-04-10 RSPM
-#&gt;  readr            2.2.0       2026-02-19 RSPM
-#&gt;  rlang            1.3.0       2026-07-05 RSPM
-#&gt;  rstan            2.39.0.9000 2026-11-16 repository (https://github.com/stan-dev/rstan@81f6125)
-#&gt;  stringr          1.6.0       2025-11-04 RSPM
-#&gt;  tibble           3.3.1       2026-01-11 RSPM
-#&gt;  tidyr            1.3.2       2025-12-19 RSPM
+#&gt;  package     version     date (UTC) source
+#&gt;  dcmdata     0.2.0       2026-03-10 RSPM
+#&gt;  dcmstan     0.1.1       2026-11-30 RSPM
+#&gt;  dplyr       1.2.1       2026-04-03 RSPM
+#&gt;  forcats     1.0.1       2025-09-25 RSPM
+#&gt;  ggplot2     4.0.4       2026-11-14 RSPM
+#&gt;  loo         2.10.1.9000 2026-12-10 repository (https://github.com/stan-dev/loo@b22ea49)
+#&gt;  lubridate   1.9.5       2026-02-04 RSPM
+#&gt;  measr       2.1.0       2026-12-07 RSPM
+#&gt;  posterior   1.8.1       2026-11-26 RSPM
+#&gt;  purrr       1.2.2       2026-04-10 RSPM
+#&gt;  readr       2.2.0       2026-02-19 RSPM
+#&gt;  rlang       1.3.0       2026-07-05 RSPM
+#&gt;  rstan       2.39.0.9000 2026-12-10 repository (https://github.com/stan-dev/rstan@81f6125)
+#&gt;  stringr     1.6.0       2025-11-04 RSPM
+#&gt;  tibble      3.3.1       2026-01-11 RSPM
+#&gt;  tidyr       1.3.2       2025-12-19 RSPM
 #&gt; 
 #&gt; ────────────────────────────────────────────────────────────────────</code></pre>
 </div>
@@ -2312,24 +2952,24 @@ font-style: inherit;">#&gt; # ℹ 18 more rows</span></span></code></pre></div><
 Table&nbsp;1: All possible attribute profiles under an unconstrained structural model
 </figcaption><div aria-describedby="tbl-unconstrained-profiles-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output-display">
-<div id="qwhzcbqigy" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<div id="mqswcknvau" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
 <style>@import url("https://fonts.googleapis.com/css2?family=Open+Sans:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap");
-#qwhzcbqigy table {
+#mqswcknvau table {
   font-family: 'Open Sans', system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-#qwhzcbqigy thead, #qwhzcbqigy tbody, #qwhzcbqigy tfoot, #qwhzcbqigy tr, #qwhzcbqigy td, #qwhzcbqigy th {
+#mqswcknvau thead, #mqswcknvau tbody, #mqswcknvau tfoot, #mqswcknvau tr, #mqswcknvau td, #mqswcknvau th {
   border-style: none;
 }
 
-#qwhzcbqigy p {
+#mqswcknvau p {
   margin: 0;
   padding: 0;
 }
 
-#qwhzcbqigy .gt_table {
+#mqswcknvau .gt_table {
   display: table;
   border-collapse: collapse;
   line-height: normal;
@@ -2355,12 +2995,12 @@ Table&nbsp;1: All possible attribute profiles under an unconstrained structural 
   border-left-color: #D3D3D3;
 }
 
-#qwhzcbqigy .gt_caption {
+#mqswcknvau .gt_caption {
   padding-top: 4px;
   padding-bottom: 4px;
 }
 
-#qwhzcbqigy .gt_title {
+#mqswcknvau .gt_title {
   color: #333333;
   font-size: 125%;
   font-weight: initial;
@@ -2372,7 +3012,7 @@ Table&nbsp;1: All possible attribute profiles under an unconstrained structural 
   border-bottom-width: 0;
 }
 
-#qwhzcbqigy .gt_subtitle {
+#mqswcknvau .gt_subtitle {
   color: #333333;
   font-size: 85%;
   font-weight: initial;
@@ -2384,7 +3024,7 @@ Table&nbsp;1: All possible attribute profiles under an unconstrained structural 
   border-top-width: 0;
 }
 
-#qwhzcbqigy .gt_heading {
+#mqswcknvau .gt_heading {
   background-color: #FFFFFF;
   text-align: left;
   border-bottom-color: #FFFFFF;
@@ -2396,13 +3036,13 @@ Table&nbsp;1: All possible attribute profiles under an unconstrained structural 
   border-right-color: #D3D3D3;
 }
 
-#qwhzcbqigy .gt_bottom_border {
+#mqswcknvau .gt_bottom_border {
   border-bottom-style: solid;
   border-bottom-width: 2px;
   border-bottom-color: #D3D3D3;
 }
 
-#qwhzcbqigy .gt_col_headings {
+#mqswcknvau .gt_col_headings {
   border-top-style: solid;
   border-top-width: 3px;
   border-top-color: #FFFFFF;
@@ -2417,7 +3057,7 @@ Table&nbsp;1: All possible attribute profiles under an unconstrained structural 
   border-right-color: #D3D3D3;
 }
 
-#qwhzcbqigy .gt_col_heading {
+#mqswcknvau .gt_col_heading {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 80%;
@@ -2437,7 +3077,7 @@ Table&nbsp;1: All possible attribute profiles under an unconstrained structural 
   overflow-x: hidden;
 }
 
-#qwhzcbqigy .gt_column_spanner_outer {
+#mqswcknvau .gt_column_spanner_outer {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 80%;
@@ -2449,15 +3089,15 @@ Table&nbsp;1: All possible attribute profiles under an unconstrained structural 
   padding-right: 4px;
 }
 
-#qwhzcbqigy .gt_column_spanner_outer:first-child {
+#mqswcknvau .gt_column_spanner_outer:first-child {
   padding-left: 0;
 }
 
-#qwhzcbqigy .gt_column_spanner_outer:last-child {
+#mqswcknvau .gt_column_spanner_outer:last-child {
   padding-right: 0;
 }
 
-#qwhzcbqigy .gt_column_spanner {
+#mqswcknvau .gt_column_spanner {
   border-bottom-style: solid;
   border-bottom-width: 2px;
   border-bottom-color: #D3D3D3;
@@ -2469,11 +3109,11 @@ Table&nbsp;1: All possible attribute profiles under an unconstrained structural 
   width: 100%;
 }
 
-#qwhzcbqigy .gt_spanner_row {
+#mqswcknvau .gt_spanner_row {
   border-bottom-style: hidden;
 }
 
-#qwhzcbqigy .gt_group_heading {
+#mqswcknvau .gt_group_heading {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -2499,7 +3139,7 @@ Table&nbsp;1: All possible attribute profiles under an unconstrained structural 
   text-align: left;
 }
 
-#qwhzcbqigy .gt_empty_group_heading {
+#mqswcknvau .gt_empty_group_heading {
   padding: 0.5px;
   color: #333333;
   background-color: #FFFFFF;
@@ -2514,15 +3154,15 @@ Table&nbsp;1: All possible attribute profiles under an unconstrained structural 
   vertical-align: middle;
 }
 
-#qwhzcbqigy .gt_from_md > :first-child {
+#mqswcknvau .gt_from_md > :first-child {
   margin-top: 0;
 }
 
-#qwhzcbqigy .gt_from_md > :last-child {
+#mqswcknvau .gt_from_md > :last-child {
   margin-bottom: 0;
 }
 
-#qwhzcbqigy .gt_row {
+#mqswcknvau .gt_row {
   padding-top: 3px;
   padding-bottom: 3px;
   padding-left: 5px;
@@ -2541,7 +3181,7 @@ Table&nbsp;1: All possible attribute profiles under an unconstrained structural 
   overflow-x: hidden;
 }
 
-#qwhzcbqigy .gt_stub {
+#mqswcknvau .gt_stub {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 80%;
@@ -2554,7 +3194,7 @@ Table&nbsp;1: All possible attribute profiles under an unconstrained structural 
   padding-right: 5px;
 }
 
-#qwhzcbqigy .gt_stub_row_group {
+#mqswcknvau .gt_stub_row_group {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -2568,15 +3208,15 @@ Table&nbsp;1: All possible attribute profiles under an unconstrained structural 
   vertical-align: top;
 }
 
-#qwhzcbqigy .gt_row_group_first td {
+#mqswcknvau .gt_row_group_first td {
   border-top-width: 2px;
 }
 
-#qwhzcbqigy .gt_row_group_first th {
+#mqswcknvau .gt_row_group_first th {
   border-top-width: 2px;
 }
 
-#qwhzcbqigy .gt_summary_row {
+#mqswcknvau .gt_summary_row {
   color: #333333;
   background-color: #FFFFFF;
   text-transform: inherit;
@@ -2586,16 +3226,16 @@ Table&nbsp;1: All possible attribute profiles under an unconstrained structural 
   padding-right: 5px;
 }
 
-#qwhzcbqigy .gt_first_summary_row {
+#mqswcknvau .gt_first_summary_row {
   border-top-style: solid;
   border-top-color: #D3D3D3;
 }
 
-#qwhzcbqigy .gt_first_summary_row.thick {
+#mqswcknvau .gt_first_summary_row.thick {
   border-top-width: 2px;
 }
 
-#qwhzcbqigy .gt_last_summary_row {
+#mqswcknvau .gt_last_summary_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -2605,7 +3245,7 @@ Table&nbsp;1: All possible attribute profiles under an unconstrained structural 
   border-bottom-color: #D3D3D3;
 }
 
-#qwhzcbqigy .gt_grand_summary_row {
+#mqswcknvau .gt_grand_summary_row {
   color: #333333;
   background-color: #FFFFFF;
   text-transform: inherit;
@@ -2615,7 +3255,7 @@ Table&nbsp;1: All possible attribute profiles under an unconstrained structural 
   padding-right: 5px;
 }
 
-#qwhzcbqigy .gt_first_grand_summary_row {
+#mqswcknvau .gt_first_grand_summary_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -2625,7 +3265,7 @@ Table&nbsp;1: All possible attribute profiles under an unconstrained structural 
   border-top-color: #D3D3D3;
 }
 
-#qwhzcbqigy .gt_last_grand_summary_row_top {
+#mqswcknvau .gt_last_grand_summary_row_top {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -2635,11 +3275,11 @@ Table&nbsp;1: All possible attribute profiles under an unconstrained structural 
   border-bottom-color: #D3D3D3;
 }
 
-#qwhzcbqigy .gt_striped {
+#mqswcknvau .gt_striped {
   background-color: rgba(128, 128, 128, 0.05);
 }
 
-#qwhzcbqigy .gt_table_body {
+#mqswcknvau .gt_table_body {
   border-top-style: solid;
   border-top-width: 2px;
   border-top-color: #D3D3D3;
@@ -2648,7 +3288,7 @@ Table&nbsp;1: All possible attribute profiles under an unconstrained structural 
   border-bottom-color: #D3D3D3;
 }
 
-#qwhzcbqigy .gt_footnotes {
+#mqswcknvau .gt_footnotes {
   color: #333333;
   background-color: #FFFFFF;
   border-bottom-style: none;
@@ -2662,7 +3302,7 @@ Table&nbsp;1: All possible attribute profiles under an unconstrained structural 
   border-right-color: #D3D3D3;
 }
 
-#qwhzcbqigy .gt_footnote {
+#mqswcknvau .gt_footnote {
   margin: 0px;
   font-size: 90%;
   padding-top: 4px;
@@ -2671,7 +3311,7 @@ Table&nbsp;1: All possible attribute profiles under an unconstrained structural 
   padding-right: 5px;
 }
 
-#qwhzcbqigy .gt_sourcenotes {
+#mqswcknvau .gt_sourcenotes {
   color: #333333;
   background-color: #FFFFFF;
   border-bottom-style: none;
@@ -2685,7 +3325,7 @@ Table&nbsp;1: All possible attribute profiles under an unconstrained structural 
   border-right-color: #D3D3D3;
 }
 
-#qwhzcbqigy .gt_sourcenote {
+#mqswcknvau .gt_sourcenote {
   font-size: 12px;
   padding-top: 10px;
   padding-bottom: 10px;
@@ -2693,72 +3333,72 @@ Table&nbsp;1: All possible attribute profiles under an unconstrained structural 
   padding-right: 5px;
 }
 
-#qwhzcbqigy .gt_left {
+#mqswcknvau .gt_left {
   text-align: left;
 }
 
-#qwhzcbqigy .gt_center {
+#mqswcknvau .gt_center {
   text-align: center;
 }
 
-#qwhzcbqigy .gt_right {
+#mqswcknvau .gt_right {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
 
-#qwhzcbqigy .gt_font_normal {
+#mqswcknvau .gt_font_normal {
   font-weight: normal;
 }
 
-#qwhzcbqigy .gt_font_bold {
+#mqswcknvau .gt_font_bold {
   font-weight: bold;
 }
 
-#qwhzcbqigy .gt_font_italic {
+#mqswcknvau .gt_font_italic {
   font-style: italic;
 }
 
-#qwhzcbqigy .gt_super {
+#mqswcknvau .gt_super {
   font-size: 65%;
 }
 
-#qwhzcbqigy .gt_footnote_marks {
+#mqswcknvau .gt_footnote_marks {
   font-size: 75%;
   vertical-align: 0.4em;
   position: initial;
 }
 
-#qwhzcbqigy .gt_asterisk {
+#mqswcknvau .gt_asterisk {
   font-size: 100%;
   vertical-align: 0;
 }
 
-#qwhzcbqigy .gt_indent_1 {
+#mqswcknvau .gt_indent_1 {
   text-indent: 5px;
 }
 
-#qwhzcbqigy .gt_indent_2 {
+#mqswcknvau .gt_indent_2 {
   text-indent: 10px;
 }
 
-#qwhzcbqigy .gt_indent_3 {
+#mqswcknvau .gt_indent_3 {
   text-indent: 15px;
 }
 
-#qwhzcbqigy .gt_indent_4 {
+#mqswcknvau .gt_indent_4 {
   text-indent: 20px;
 }
 
-#qwhzcbqigy .gt_indent_5 {
+#mqswcknvau .gt_indent_5 {
   text-indent: 25px;
 }
 
-#qwhzcbqigy .katex-display {
+#mqswcknvau .katex-display {
   display: inline-flex !important;
   margin-bottom: 0.75em !important;
 }
 
-#qwhzcbqigy div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
+#mqswcknvau div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
   height: 0px !important;
 }
 </style>
@@ -2840,24 +3480,24 @@ Table&nbsp;1: All possible attribute profiles under an unconstrained structural 
 Table&nbsp;2: Valid attribute profiles under the hypothesized hierarchy
 </figcaption><div aria-describedby="tbl-hdcm-profiles-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output-display">
-<div id="qacbalzomy" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<div id="qawbzgirmr" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
 <style>@import url("https://fonts.googleapis.com/css2?family=Open+Sans:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap");
-#qacbalzomy table {
+#qawbzgirmr table {
   font-family: 'Open Sans', system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-#qacbalzomy thead, #qacbalzomy tbody, #qacbalzomy tfoot, #qacbalzomy tr, #qacbalzomy td, #qacbalzomy th {
+#qawbzgirmr thead, #qawbzgirmr tbody, #qawbzgirmr tfoot, #qawbzgirmr tr, #qawbzgirmr td, #qawbzgirmr th {
   border-style: none;
 }
 
-#qacbalzomy p {
+#qawbzgirmr p {
   margin: 0;
   padding: 0;
 }
 
-#qacbalzomy .gt_table {
+#qawbzgirmr .gt_table {
   display: table;
   border-collapse: collapse;
   line-height: normal;
@@ -2883,12 +3523,12 @@ Table&nbsp;2: Valid attribute profiles under the hypothesized hierarchy
   border-left-color: #D3D3D3;
 }
 
-#qacbalzomy .gt_caption {
+#qawbzgirmr .gt_caption {
   padding-top: 4px;
   padding-bottom: 4px;
 }
 
-#qacbalzomy .gt_title {
+#qawbzgirmr .gt_title {
   color: #333333;
   font-size: 125%;
   font-weight: initial;
@@ -2900,7 +3540,7 @@ Table&nbsp;2: Valid attribute profiles under the hypothesized hierarchy
   border-bottom-width: 0;
 }
 
-#qacbalzomy .gt_subtitle {
+#qawbzgirmr .gt_subtitle {
   color: #333333;
   font-size: 85%;
   font-weight: initial;
@@ -2912,7 +3552,7 @@ Table&nbsp;2: Valid attribute profiles under the hypothesized hierarchy
   border-top-width: 0;
 }
 
-#qacbalzomy .gt_heading {
+#qawbzgirmr .gt_heading {
   background-color: #FFFFFF;
   text-align: left;
   border-bottom-color: #FFFFFF;
@@ -2924,13 +3564,13 @@ Table&nbsp;2: Valid attribute profiles under the hypothesized hierarchy
   border-right-color: #D3D3D3;
 }
 
-#qacbalzomy .gt_bottom_border {
+#qawbzgirmr .gt_bottom_border {
   border-bottom-style: solid;
   border-bottom-width: 2px;
   border-bottom-color: #D3D3D3;
 }
 
-#qacbalzomy .gt_col_headings {
+#qawbzgirmr .gt_col_headings {
   border-top-style: solid;
   border-top-width: 3px;
   border-top-color: #FFFFFF;
@@ -2945,7 +3585,7 @@ Table&nbsp;2: Valid attribute profiles under the hypothesized hierarchy
   border-right-color: #D3D3D3;
 }
 
-#qacbalzomy .gt_col_heading {
+#qawbzgirmr .gt_col_heading {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 80%;
@@ -2965,7 +3605,7 @@ Table&nbsp;2: Valid attribute profiles under the hypothesized hierarchy
   overflow-x: hidden;
 }
 
-#qacbalzomy .gt_column_spanner_outer {
+#qawbzgirmr .gt_column_spanner_outer {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 80%;
@@ -2977,15 +3617,15 @@ Table&nbsp;2: Valid attribute profiles under the hypothesized hierarchy
   padding-right: 4px;
 }
 
-#qacbalzomy .gt_column_spanner_outer:first-child {
+#qawbzgirmr .gt_column_spanner_outer:first-child {
   padding-left: 0;
 }
 
-#qacbalzomy .gt_column_spanner_outer:last-child {
+#qawbzgirmr .gt_column_spanner_outer:last-child {
   padding-right: 0;
 }
 
-#qacbalzomy .gt_column_spanner {
+#qawbzgirmr .gt_column_spanner {
   border-bottom-style: solid;
   border-bottom-width: 2px;
   border-bottom-color: #D3D3D3;
@@ -2997,11 +3637,11 @@ Table&nbsp;2: Valid attribute profiles under the hypothesized hierarchy
   width: 100%;
 }
 
-#qacbalzomy .gt_spanner_row {
+#qawbzgirmr .gt_spanner_row {
   border-bottom-style: hidden;
 }
 
-#qacbalzomy .gt_group_heading {
+#qawbzgirmr .gt_group_heading {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -3027,7 +3667,7 @@ Table&nbsp;2: Valid attribute profiles under the hypothesized hierarchy
   text-align: left;
 }
 
-#qacbalzomy .gt_empty_group_heading {
+#qawbzgirmr .gt_empty_group_heading {
   padding: 0.5px;
   color: #333333;
   background-color: #FFFFFF;
@@ -3042,15 +3682,15 @@ Table&nbsp;2: Valid attribute profiles under the hypothesized hierarchy
   vertical-align: middle;
 }
 
-#qacbalzomy .gt_from_md > :first-child {
+#qawbzgirmr .gt_from_md > :first-child {
   margin-top: 0;
 }
 
-#qacbalzomy .gt_from_md > :last-child {
+#qawbzgirmr .gt_from_md > :last-child {
   margin-bottom: 0;
 }
 
-#qacbalzomy .gt_row {
+#qawbzgirmr .gt_row {
   padding-top: 3px;
   padding-bottom: 3px;
   padding-left: 5px;
@@ -3069,7 +3709,7 @@ Table&nbsp;2: Valid attribute profiles under the hypothesized hierarchy
   overflow-x: hidden;
 }
 
-#qacbalzomy .gt_stub {
+#qawbzgirmr .gt_stub {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 80%;
@@ -3082,7 +3722,7 @@ Table&nbsp;2: Valid attribute profiles under the hypothesized hierarchy
   padding-right: 5px;
 }
 
-#qacbalzomy .gt_stub_row_group {
+#qawbzgirmr .gt_stub_row_group {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -3096,15 +3736,15 @@ Table&nbsp;2: Valid attribute profiles under the hypothesized hierarchy
   vertical-align: top;
 }
 
-#qacbalzomy .gt_row_group_first td {
+#qawbzgirmr .gt_row_group_first td {
   border-top-width: 2px;
 }
 
-#qacbalzomy .gt_row_group_first th {
+#qawbzgirmr .gt_row_group_first th {
   border-top-width: 2px;
 }
 
-#qacbalzomy .gt_summary_row {
+#qawbzgirmr .gt_summary_row {
   color: #333333;
   background-color: #FFFFFF;
   text-transform: inherit;
@@ -3114,16 +3754,16 @@ Table&nbsp;2: Valid attribute profiles under the hypothesized hierarchy
   padding-right: 5px;
 }
 
-#qacbalzomy .gt_first_summary_row {
+#qawbzgirmr .gt_first_summary_row {
   border-top-style: solid;
   border-top-color: #D3D3D3;
 }
 
-#qacbalzomy .gt_first_summary_row.thick {
+#qawbzgirmr .gt_first_summary_row.thick {
   border-top-width: 2px;
 }
 
-#qacbalzomy .gt_last_summary_row {
+#qawbzgirmr .gt_last_summary_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -3133,7 +3773,7 @@ Table&nbsp;2: Valid attribute profiles under the hypothesized hierarchy
   border-bottom-color: #D3D3D3;
 }
 
-#qacbalzomy .gt_grand_summary_row {
+#qawbzgirmr .gt_grand_summary_row {
   color: #333333;
   background-color: #FFFFFF;
   text-transform: inherit;
@@ -3143,7 +3783,7 @@ Table&nbsp;2: Valid attribute profiles under the hypothesized hierarchy
   padding-right: 5px;
 }
 
-#qacbalzomy .gt_first_grand_summary_row {
+#qawbzgirmr .gt_first_grand_summary_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -3153,7 +3793,7 @@ Table&nbsp;2: Valid attribute profiles under the hypothesized hierarchy
   border-top-color: #D3D3D3;
 }
 
-#qacbalzomy .gt_last_grand_summary_row_top {
+#qawbzgirmr .gt_last_grand_summary_row_top {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -3163,11 +3803,11 @@ Table&nbsp;2: Valid attribute profiles under the hypothesized hierarchy
   border-bottom-color: #D3D3D3;
 }
 
-#qacbalzomy .gt_striped {
+#qawbzgirmr .gt_striped {
   background-color: rgba(128, 128, 128, 0.05);
 }
 
-#qacbalzomy .gt_table_body {
+#qawbzgirmr .gt_table_body {
   border-top-style: solid;
   border-top-width: 2px;
   border-top-color: #D3D3D3;
@@ -3176,7 +3816,7 @@ Table&nbsp;2: Valid attribute profiles under the hypothesized hierarchy
   border-bottom-color: #D3D3D3;
 }
 
-#qacbalzomy .gt_footnotes {
+#qawbzgirmr .gt_footnotes {
   color: #333333;
   background-color: #FFFFFF;
   border-bottom-style: none;
@@ -3190,7 +3830,7 @@ Table&nbsp;2: Valid attribute profiles under the hypothesized hierarchy
   border-right-color: #D3D3D3;
 }
 
-#qacbalzomy .gt_footnote {
+#qawbzgirmr .gt_footnote {
   margin: 0px;
   font-size: 90%;
   padding-top: 4px;
@@ -3199,7 +3839,7 @@ Table&nbsp;2: Valid attribute profiles under the hypothesized hierarchy
   padding-right: 5px;
 }
 
-#qacbalzomy .gt_sourcenotes {
+#qawbzgirmr .gt_sourcenotes {
   color: #333333;
   background-color: #FFFFFF;
   border-bottom-style: none;
@@ -3213,7 +3853,7 @@ Table&nbsp;2: Valid attribute profiles under the hypothesized hierarchy
   border-right-color: #D3D3D3;
 }
 
-#qacbalzomy .gt_sourcenote {
+#qawbzgirmr .gt_sourcenote {
   font-size: 12px;
   padding-top: 10px;
   padding-bottom: 10px;
@@ -3221,72 +3861,72 @@ Table&nbsp;2: Valid attribute profiles under the hypothesized hierarchy
   padding-right: 5px;
 }
 
-#qacbalzomy .gt_left {
+#qawbzgirmr .gt_left {
   text-align: left;
 }
 
-#qacbalzomy .gt_center {
+#qawbzgirmr .gt_center {
   text-align: center;
 }
 
-#qacbalzomy .gt_right {
+#qawbzgirmr .gt_right {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
 
-#qacbalzomy .gt_font_normal {
+#qawbzgirmr .gt_font_normal {
   font-weight: normal;
 }
 
-#qacbalzomy .gt_font_bold {
+#qawbzgirmr .gt_font_bold {
   font-weight: bold;
 }
 
-#qacbalzomy .gt_font_italic {
+#qawbzgirmr .gt_font_italic {
   font-style: italic;
 }
 
-#qacbalzomy .gt_super {
+#qawbzgirmr .gt_super {
   font-size: 65%;
 }
 
-#qacbalzomy .gt_footnote_marks {
+#qawbzgirmr .gt_footnote_marks {
   font-size: 75%;
   vertical-align: 0.4em;
   position: initial;
 }
 
-#qacbalzomy .gt_asterisk {
+#qawbzgirmr .gt_asterisk {
   font-size: 100%;
   vertical-align: 0;
 }
 
-#qacbalzomy .gt_indent_1 {
+#qawbzgirmr .gt_indent_1 {
   text-indent: 5px;
 }
 
-#qacbalzomy .gt_indent_2 {
+#qawbzgirmr .gt_indent_2 {
   text-indent: 10px;
 }
 
-#qacbalzomy .gt_indent_3 {
+#qawbzgirmr .gt_indent_3 {
   text-indent: 15px;
 }
 
-#qacbalzomy .gt_indent_4 {
+#qawbzgirmr .gt_indent_4 {
   text-indent: 20px;
 }
 
-#qacbalzomy .gt_indent_5 {
+#qawbzgirmr .gt_indent_5 {
   text-indent: 25px;
 }
 
-#qacbalzomy .katex-display {
+#qawbzgirmr .katex-display {
   display: inline-flex !important;
   margin-bottom: 0.75em !important;
 }
 
-#qacbalzomy div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
+#qawbzgirmr div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
   height: 0px !important;
 }
 </style>
@@ -3713,7 +4353,7 @@ font-style: inherit;">)</span><span class="op" style="color: #5E5E5E;
 background-color: null;
 font-style: inherit;">)</span></span></code></pre></div></div>
 </details><div class="cell-output-display">
-<div id="fig-hierarchy-dag" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center" alt="A directed acyclic graph showing three nodes: L1, L2, and L3, connected left to right by arrows indicating the prerequisite ordering of the ECPE hierarchy.">
+<div id="fig-hierarchy-dag" class="quarto-float quarto-figure quarto-figure-center anchored" alt="A directed acyclic graph showing three nodes: L1, L2, and L3, connected left to right by arrows indicating the prerequisite ordering of the ECPE hierarchy." data-fig-align="center">
 <figure class="quarto-float quarto-float-fig figure"><div aria-describedby="fig-hierarchy-dag-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <img src="https://r-dcm.org/start/hierarchies/index_files/figure-html/fig-hierarchy-dag-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:90.0%" alt="A directed acyclic graph showing three nodes: L1, L2, and L3, connected left to right by arrows indicating the prerequisite ordering of the ECPE hierarchy.">
 </div>
@@ -3927,7 +4567,7 @@ background-color: null;
 font-style: inherit;">#&gt; ! `hdcm("lexical_rules -&gt; cohesive -&gt; morphosyntactic")` must</span></span>
 <span><span class="co" style="color: #5E5E5E;
 background-color: null;
-font-style: inherit;">#&gt;   only include attributes in a hierarchy present in the Q-matrix</span></span>
+font-style: inherit;">#&gt;   only include attributes present in `qmatrix`</span></span>
 <span><span class="co" style="color: #5E5E5E;
 background-color: null;
 font-style: inherit;">#&gt; ℹ Extra attributes: "lexical_rules"</span></span></code></pre></div></div>
@@ -4619,7 +5259,7 @@ font-style: inherit;">"Structural Model"</span><span class="op" style="color: #5
 background-color: null;
 font-style: inherit;">)</span></span></code></pre></div></div>
 </details><div class="cell-output-display">
-<div id="fig-model-base-rates" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center" alt="A grouped horizontal bar chart showing estimated profile base rates for each of the eight attribute profiles under three structural models: Unconstrained, BayesNet, and HDCM. Profiles are listed along the y-axis and estimated base rates along the x-axis.">
+<div id="fig-model-base-rates" class="quarto-float quarto-figure quarto-figure-center anchored" alt="A grouped horizontal bar chart showing estimated profile base rates for each of the eight attribute profiles under three structural models: Unconstrained, BayesNet, and HDCM. Profiles are listed along the y-axis and estimated base rates along the x-axis." data-fig-align="center">
 <figure class="quarto-float quarto-float-fig figure"><div aria-describedby="fig-model-base-rates-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <img src="https://r-dcm.org/start/hierarchies/index_files/figure-html/fig-model-base-rates-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:90.0%" alt="A grouped horizontal bar chart showing estimated profile base rates for each of the eight attribute profiles under three structural models: Unconstrained, BayesNet, and HDCM. Profiles are listed along the y-axis and estimated base rates along the x-axis.">
 </div>
@@ -4681,32 +5321,31 @@ font-style: inherit;">#&gt; or https://mc-stan.org/loo/reference/loo-glossary.ht
 <pre><code>#&gt; ─ Session info ─────────────────────────────────────────────────────
 #&gt;  version         R version 4.6.2 (2026-10-29)
 #&gt;  language        (EN)
-#&gt;  date            2026-11-16
+#&gt;  date            2026-12-10
 #&gt;  pandoc          3.8.3
 #&gt;  quarto          1.11.9
 #&gt;  Stan (rstan)    2.39.0
 #&gt;  Stan (cmdstanr) 2.40.0
 #&gt; 
 #&gt; ─ Packages ─────────────────────────────────────────────────────────
-#&gt;  package          version     date (UTC) source
-#&gt;  bridgesampling   1.2-1       2025-11-19 RSPM
-#&gt;  cmdstanr         0.9.0       2026-11-16 repository (https://github.com/stan-dev/cmdstanr@da99e2b)
-#&gt;  dcmdata          0.2.0       2026-03-10 RSPM
-#&gt;  dcmstan          0.1.0       2025-11-24 RSPM
-#&gt;  dplyr            1.2.1       2026-04-03 RSPM
-#&gt;  forcats          1.0.1       2025-09-25 RSPM
-#&gt;  ggplot2          4.0.3       2026-04-22 RSPM
-#&gt;  loo              2.10.1.9000 2026-11-16 repository (https://github.com/stan-dev/loo@b22ea49)
-#&gt;  lubridate        1.9.5       2026-02-04 RSPM
-#&gt;  measr            2.0.1       2026-03-27 RSPM
-#&gt;  posterior        1.7.1       2026-11-16 repository (https://github.com/stan-dev/posterior@6dd1e12)
-#&gt;  purrr            1.2.2       2026-04-10 RSPM
-#&gt;  readr            2.2.0       2026-02-19 RSPM
-#&gt;  rlang            1.3.0       2026-07-05 RSPM
-#&gt;  rstan            2.39.0.9000 2026-11-16 repository (https://github.com/stan-dev/rstan@81f6125)
-#&gt;  stringr          1.6.0       2025-11-04 RSPM
-#&gt;  tibble           3.3.1       2026-01-11 RSPM
-#&gt;  tidyr            1.3.2       2025-12-19 RSPM
+#&gt;  package     version     date (UTC) source
+#&gt;  cmdstanr    0.9.0       2026-12-10 repository (https://github.com/stan-dev/cmdstanr@da99e2b)
+#&gt;  dcmdata     0.2.0       2026-03-10 RSPM
+#&gt;  dcmstan     0.1.1       2026-11-30 RSPM
+#&gt;  dplyr       1.2.1       2026-04-03 RSPM
+#&gt;  forcats     1.0.1       2025-09-25 RSPM
+#&gt;  ggplot2     4.0.4       2026-11-14 RSPM
+#&gt;  loo         2.10.1.9000 2026-12-10 repository (https://github.com/stan-dev/loo@b22ea49)
+#&gt;  lubridate   1.9.5       2026-02-04 RSPM
+#&gt;  measr       2.1.0       2026-12-07 RSPM
+#&gt;  posterior   1.8.1       2026-11-26 RSPM
+#&gt;  purrr       1.2.2       2026-04-10 RSPM
+#&gt;  readr       2.2.0       2026-02-19 RSPM
+#&gt;  rlang       1.3.0       2026-07-05 RSPM
+#&gt;  rstan       2.39.0.9000 2026-12-10 repository (https://github.com/stan-dev/rstan@81f6125)
+#&gt;  stringr     1.6.0       2025-11-04 RSPM
+#&gt;  tibble      3.3.1       2026-01-11 RSPM
+#&gt;  tidyr       1.3.2       2025-12-19 RSPM
 #&gt; 
 #&gt; ────────────────────────────────────────────────────────────────────</code></pre>
 </div>
@@ -6127,7 +6766,7 @@ font-style: inherit;">)</span><span class="op" style="color: #5E5E5E;
 background-color: null;
 font-style: inherit;">)</span></span></code></pre></div></div>
 </details><div class="cell-output-display">
-<div id="fig-rawscore-dist" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Line plot showing the observed number of respondents at each raw score point, superimposed over an interval showing the expected number of respondents at each score point from model-replicated data. The observed line runs through the middle of the credible interval bands, indicating good model fit." data-fig-align="center">
+<div id="fig-rawscore-dist" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center" alt="Line plot showing the observed number of respondents at each raw score point, superimposed over an interval showing the expected number of respondents at each score point from model-replicated data. The observed line runs through the middle of the credible interval bands, indicating good model fit.">
 <figure class="quarto-float quarto-float-fig figure"><div aria-describedby="fig-rawscore-dist-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <img src="https://r-dcm.org/start/evaluate/index_files/figure-html/fig-rawscore-dist-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:90.0%" alt="Line plot showing the observed number of respondents at each raw score point, superimposed over an interval showing the expected number of respondents at each score point from model-replicated data. The observed line runs through the middle of the credible interval bands, indicating good model fit.">
 </div>
@@ -6368,7 +7007,7 @@ font-style: inherit;">)</span><span class="op" style="color: #5E5E5E;
 background-color: null;
 font-style: inherit;">)</span></span></code></pre></div></div>
 </details><div class="cell-output-display">
-<div id="fig-chisq-dist" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Dot plot showing the distribution of chi-square statistics from replicated datasets. A vertical line marks the observed chi-square statistic, which falls near the center of the distribution, indicating good model fit." data-fig-align="center">
+<div id="fig-chisq-dist" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center" alt="Dot plot showing the distribution of chi-square statistics from replicated datasets. A vertical line marks the observed chi-square statistic, which falls near the center of the distribution, indicating good model fit.">
 <figure class="quarto-float quarto-float-fig figure"><div aria-describedby="fig-chisq-dist-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <img src="https://r-dcm.org/start/evaluate/index_files/figure-html/fig-chisq-dist-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:90.0%" alt="Dot plot showing the distribution of chi-square statistics from replicated datasets. A vertical line marks the observed chi-square statistic, which falls near the center of the distribution, indicating good model fit.">
 </div>
@@ -6611,7 +7250,7 @@ font-style: inherit;">)</span><span class="op" style="color: #5E5E5E;
 background-color: null;
 font-style: inherit;">)</span></span></code></pre></div></div>
 </details><div class="cell-output-display">
-<div id="fig-dina-chisq-dist" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Dot plot showing the distribution of chi-square statistics from replicated datasets. A vertical line marks the observed chi-square statistic, which falls near the center of the distribution, indicating good model fit." data-fig-align="center">
+<div id="fig-dina-chisq-dist" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center" alt="Dot plot showing the distribution of chi-square statistics from replicated datasets. A vertical line marks the observed chi-square statistic, which falls near the center of the distribution, indicating good model fit.">
 <figure class="quarto-float quarto-float-fig figure"><div aria-describedby="fig-dina-chisq-dist-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <img src="https://r-dcm.org/start/evaluate/index_files/figure-html/fig-dina-chisq-dist-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:90.0%" alt="Dot plot showing the distribution of chi-square statistics from replicated datasets. A vertical line marks the observed chi-square statistic, which falls near the center of the distribution, indicating good model fit.">
 </div>
@@ -6900,30 +7539,29 @@ font-style: inherit;">#&gt; 4 multiplicative_comparison  0.812  0.781 0.632  0.9
 <pre><code>#&gt; ─ Session info ─────────────────────────────────────────────────────
 #&gt;  version      R version 4.6.2 (2026-10-29)
 #&gt;  language     (EN)
-#&gt;  date         2026-11-16
+#&gt;  date         2026-12-10
 #&gt;  pandoc       3.8.3
 #&gt;  quarto       1.11.9
 #&gt;  Stan (rstan) 2.39.0
 #&gt; 
 #&gt; ─ Packages ─────────────────────────────────────────────────────────
-#&gt;  package          version     date (UTC) source
-#&gt;  bridgesampling   1.2-1       2025-11-19 RSPM
-#&gt;  dcmdata          0.2.0       2026-03-10 RSPM
-#&gt;  dcmstan          0.1.0       2025-11-24 RSPM
-#&gt;  dplyr            1.2.1       2026-04-03 RSPM
-#&gt;  forcats          1.0.1       2025-09-25 RSPM
-#&gt;  ggplot2          4.0.3       2026-04-22 RSPM
-#&gt;  loo              2.10.1.9000 2026-11-16 repository (https://github.com/stan-dev/loo@b22ea49)
-#&gt;  lubridate        1.9.5       2026-02-04 RSPM
-#&gt;  measr            2.0.1       2026-03-27 RSPM
-#&gt;  posterior        1.7.1       2026-11-16 repository (https://github.com/stan-dev/posterior@6dd1e12)
-#&gt;  purrr            1.2.2       2026-04-10 RSPM
-#&gt;  readr            2.2.0       2026-02-19 RSPM
-#&gt;  rlang            1.3.0       2026-07-05 RSPM
-#&gt;  rstan            2.39.0.9000 2026-11-16 repository (https://github.com/stan-dev/rstan@81f6125)
-#&gt;  stringr          1.6.0       2025-11-04 RSPM
-#&gt;  tibble           3.3.1       2026-01-11 RSPM
-#&gt;  tidyr            1.3.2       2025-12-19 RSPM
+#&gt;  package     version     date (UTC) source
+#&gt;  dcmdata     0.2.0       2026-03-10 RSPM
+#&gt;  dcmstan     0.1.1       2026-11-30 RSPM
+#&gt;  dplyr       1.2.1       2026-04-03 RSPM
+#&gt;  forcats     1.0.1       2025-09-25 RSPM
+#&gt;  ggplot2     4.0.4       2026-11-14 RSPM
+#&gt;  loo         2.10.1.9000 2026-12-10 repository (https://github.com/stan-dev/loo@b22ea49)
+#&gt;  lubridate   1.9.5       2026-02-04 RSPM
+#&gt;  measr       2.1.0       2026-12-07 RSPM
+#&gt;  posterior   1.8.1       2026-11-26 RSPM
+#&gt;  purrr       1.2.2       2026-04-10 RSPM
+#&gt;  readr       2.2.0       2026-02-19 RSPM
+#&gt;  rlang       1.3.0       2026-07-05 RSPM
+#&gt;  rstan       2.39.0.9000 2026-12-10 repository (https://github.com/stan-dev/rstan@81f6125)
+#&gt;  stringr     1.6.0       2025-11-04 RSPM
+#&gt;  tibble      3.3.1       2026-01-11 RSPM
+#&gt;  tidyr       1.3.2       2025-12-19 RSPM
 #&gt; 
 #&gt; ────────────────────────────────────────────────────────────────────</code></pre>
 </div>
@@ -7260,24 +7898,24 @@ font-style: inherit;">#&gt;   `Vc` ~ dirichlet(1, 1, 1)</span></span></code></pr
 Table&nbsp;1: Measurement models supported by measr
 </figcaption><div aria-describedby="tbl-meas-models-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output-display">
-<div id="xyarsoampg" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<div id="qcpwhqznaq" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
 <style>@import url("https://fonts.googleapis.com/css2?family=Open+Sans:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap");
-#xyarsoampg table {
+#qcpwhqznaq table {
   font-family: 'Open Sans', system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-#xyarsoampg thead, #xyarsoampg tbody, #xyarsoampg tfoot, #xyarsoampg tr, #xyarsoampg td, #xyarsoampg th {
+#qcpwhqznaq thead, #qcpwhqznaq tbody, #qcpwhqznaq tfoot, #qcpwhqznaq tr, #qcpwhqznaq td, #qcpwhqznaq th {
   border-style: none;
 }
 
-#xyarsoampg p {
+#qcpwhqznaq p {
   margin: 0;
   padding: 0;
 }
 
-#xyarsoampg .gt_table {
+#qcpwhqznaq .gt_table {
   display: table;
   border-collapse: collapse;
   line-height: normal;
@@ -7303,12 +7941,12 @@ Table&nbsp;1: Measurement models supported by measr
   border-left-color: #D3D3D3;
 }
 
-#xyarsoampg .gt_caption {
+#qcpwhqznaq .gt_caption {
   padding-top: 4px;
   padding-bottom: 4px;
 }
 
-#xyarsoampg .gt_title {
+#qcpwhqznaq .gt_title {
   color: #333333;
   font-size: 125%;
   font-weight: initial;
@@ -7320,7 +7958,7 @@ Table&nbsp;1: Measurement models supported by measr
   border-bottom-width: 0;
 }
 
-#xyarsoampg .gt_subtitle {
+#qcpwhqznaq .gt_subtitle {
   color: #333333;
   font-size: 85%;
   font-weight: initial;
@@ -7332,7 +7970,7 @@ Table&nbsp;1: Measurement models supported by measr
   border-top-width: 0;
 }
 
-#xyarsoampg .gt_heading {
+#qcpwhqznaq .gt_heading {
   background-color: #FFFFFF;
   text-align: left;
   border-bottom-color: #FFFFFF;
@@ -7344,13 +7982,13 @@ Table&nbsp;1: Measurement models supported by measr
   border-right-color: #D3D3D3;
 }
 
-#xyarsoampg .gt_bottom_border {
+#qcpwhqznaq .gt_bottom_border {
   border-bottom-style: solid;
   border-bottom-width: 2px;
   border-bottom-color: #D3D3D3;
 }
 
-#xyarsoampg .gt_col_headings {
+#qcpwhqznaq .gt_col_headings {
   border-top-style: solid;
   border-top-width: 3px;
   border-top-color: #FFFFFF;
@@ -7365,7 +8003,7 @@ Table&nbsp;1: Measurement models supported by measr
   border-right-color: #D3D3D3;
 }
 
-#xyarsoampg .gt_col_heading {
+#qcpwhqznaq .gt_col_heading {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 80%;
@@ -7385,7 +8023,7 @@ Table&nbsp;1: Measurement models supported by measr
   overflow-x: hidden;
 }
 
-#xyarsoampg .gt_column_spanner_outer {
+#qcpwhqznaq .gt_column_spanner_outer {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 80%;
@@ -7397,15 +8035,15 @@ Table&nbsp;1: Measurement models supported by measr
   padding-right: 4px;
 }
 
-#xyarsoampg .gt_column_spanner_outer:first-child {
+#qcpwhqznaq .gt_column_spanner_outer:first-child {
   padding-left: 0;
 }
 
-#xyarsoampg .gt_column_spanner_outer:last-child {
+#qcpwhqznaq .gt_column_spanner_outer:last-child {
   padding-right: 0;
 }
 
-#xyarsoampg .gt_column_spanner {
+#qcpwhqznaq .gt_column_spanner {
   border-bottom-style: solid;
   border-bottom-width: 2px;
   border-bottom-color: #D3D3D3;
@@ -7417,11 +8055,11 @@ Table&nbsp;1: Measurement models supported by measr
   width: 100%;
 }
 
-#xyarsoampg .gt_spanner_row {
+#qcpwhqznaq .gt_spanner_row {
   border-bottom-style: hidden;
 }
 
-#xyarsoampg .gt_group_heading {
+#qcpwhqznaq .gt_group_heading {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -7447,7 +8085,7 @@ Table&nbsp;1: Measurement models supported by measr
   text-align: left;
 }
 
-#xyarsoampg .gt_empty_group_heading {
+#qcpwhqznaq .gt_empty_group_heading {
   padding: 0.5px;
   color: #333333;
   background-color: #FFFFFF;
@@ -7462,15 +8100,15 @@ Table&nbsp;1: Measurement models supported by measr
   vertical-align: middle;
 }
 
-#xyarsoampg .gt_from_md > :first-child {
+#qcpwhqznaq .gt_from_md > :first-child {
   margin-top: 0;
 }
 
-#xyarsoampg .gt_from_md > :last-child {
+#qcpwhqznaq .gt_from_md > :last-child {
   margin-bottom: 0;
 }
 
-#xyarsoampg .gt_row {
+#qcpwhqznaq .gt_row {
   padding-top: 3px;
   padding-bottom: 3px;
   padding-left: 5px;
@@ -7489,7 +8127,7 @@ Table&nbsp;1: Measurement models supported by measr
   overflow-x: hidden;
 }
 
-#xyarsoampg .gt_stub {
+#qcpwhqznaq .gt_stub {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 80%;
@@ -7502,7 +8140,7 @@ Table&nbsp;1: Measurement models supported by measr
   padding-right: 5px;
 }
 
-#xyarsoampg .gt_stub_row_group {
+#qcpwhqznaq .gt_stub_row_group {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -7516,15 +8154,15 @@ Table&nbsp;1: Measurement models supported by measr
   vertical-align: top;
 }
 
-#xyarsoampg .gt_row_group_first td {
+#qcpwhqznaq .gt_row_group_first td {
   border-top-width: 2px;
 }
 
-#xyarsoampg .gt_row_group_first th {
+#qcpwhqznaq .gt_row_group_first th {
   border-top-width: 2px;
 }
 
-#xyarsoampg .gt_summary_row {
+#qcpwhqznaq .gt_summary_row {
   color: #333333;
   background-color: #FFFFFF;
   text-transform: inherit;
@@ -7534,16 +8172,16 @@ Table&nbsp;1: Measurement models supported by measr
   padding-right: 5px;
 }
 
-#xyarsoampg .gt_first_summary_row {
+#qcpwhqznaq .gt_first_summary_row {
   border-top-style: solid;
   border-top-color: #D3D3D3;
 }
 
-#xyarsoampg .gt_first_summary_row.thick {
+#qcpwhqznaq .gt_first_summary_row.thick {
   border-top-width: 2px;
 }
 
-#xyarsoampg .gt_last_summary_row {
+#qcpwhqznaq .gt_last_summary_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -7553,7 +8191,7 @@ Table&nbsp;1: Measurement models supported by measr
   border-bottom-color: #D3D3D3;
 }
 
-#xyarsoampg .gt_grand_summary_row {
+#qcpwhqznaq .gt_grand_summary_row {
   color: #333333;
   background-color: #FFFFFF;
   text-transform: inherit;
@@ -7563,7 +8201,7 @@ Table&nbsp;1: Measurement models supported by measr
   padding-right: 5px;
 }
 
-#xyarsoampg .gt_first_grand_summary_row {
+#qcpwhqznaq .gt_first_grand_summary_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -7573,7 +8211,7 @@ Table&nbsp;1: Measurement models supported by measr
   border-top-color: #D3D3D3;
 }
 
-#xyarsoampg .gt_last_grand_summary_row_top {
+#qcpwhqznaq .gt_last_grand_summary_row_top {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -7583,11 +8221,11 @@ Table&nbsp;1: Measurement models supported by measr
   border-bottom-color: #D3D3D3;
 }
 
-#xyarsoampg .gt_striped {
+#qcpwhqznaq .gt_striped {
   background-color: rgba(128, 128, 128, 0.05);
 }
 
-#xyarsoampg .gt_table_body {
+#qcpwhqznaq .gt_table_body {
   border-top-style: solid;
   border-top-width: 2px;
   border-top-color: #D3D3D3;
@@ -7596,7 +8234,7 @@ Table&nbsp;1: Measurement models supported by measr
   border-bottom-color: #D3D3D3;
 }
 
-#xyarsoampg .gt_footnotes {
+#qcpwhqznaq .gt_footnotes {
   color: #333333;
   background-color: #FFFFFF;
   border-bottom-style: none;
@@ -7610,7 +8248,7 @@ Table&nbsp;1: Measurement models supported by measr
   border-right-color: #D3D3D3;
 }
 
-#xyarsoampg .gt_footnote {
+#qcpwhqznaq .gt_footnote {
   margin: 0px;
   font-size: 90%;
   padding-top: 4px;
@@ -7619,7 +8257,7 @@ Table&nbsp;1: Measurement models supported by measr
   padding-right: 5px;
 }
 
-#xyarsoampg .gt_sourcenotes {
+#qcpwhqznaq .gt_sourcenotes {
   color: #333333;
   background-color: #FFFFFF;
   border-bottom-style: none;
@@ -7633,7 +8271,7 @@ Table&nbsp;1: Measurement models supported by measr
   border-right-color: #D3D3D3;
 }
 
-#xyarsoampg .gt_sourcenote {
+#qcpwhqznaq .gt_sourcenote {
   font-size: 12px;
   padding-top: 10px;
   padding-bottom: 10px;
@@ -7641,72 +8279,72 @@ Table&nbsp;1: Measurement models supported by measr
   padding-right: 5px;
 }
 
-#xyarsoampg .gt_left {
+#qcpwhqznaq .gt_left {
   text-align: left;
 }
 
-#xyarsoampg .gt_center {
+#qcpwhqznaq .gt_center {
   text-align: center;
 }
 
-#xyarsoampg .gt_right {
+#qcpwhqznaq .gt_right {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
 
-#xyarsoampg .gt_font_normal {
+#qcpwhqznaq .gt_font_normal {
   font-weight: normal;
 }
 
-#xyarsoampg .gt_font_bold {
+#qcpwhqznaq .gt_font_bold {
   font-weight: bold;
 }
 
-#xyarsoampg .gt_font_italic {
+#qcpwhqznaq .gt_font_italic {
   font-style: italic;
 }
 
-#xyarsoampg .gt_super {
+#qcpwhqznaq .gt_super {
   font-size: 65%;
 }
 
-#xyarsoampg .gt_footnote_marks {
+#qcpwhqznaq .gt_footnote_marks {
   font-size: 75%;
   vertical-align: 0.4em;
   position: initial;
 }
 
-#xyarsoampg .gt_asterisk {
+#qcpwhqznaq .gt_asterisk {
   font-size: 100%;
   vertical-align: 0;
 }
 
-#xyarsoampg .gt_indent_1 {
+#qcpwhqznaq .gt_indent_1 {
   text-indent: 5px;
 }
 
-#xyarsoampg .gt_indent_2 {
+#qcpwhqznaq .gt_indent_2 {
   text-indent: 10px;
 }
 
-#xyarsoampg .gt_indent_3 {
+#qcpwhqznaq .gt_indent_3 {
   text-indent: 15px;
 }
 
-#xyarsoampg .gt_indent_4 {
+#qcpwhqznaq .gt_indent_4 {
   text-indent: 20px;
 }
 
-#xyarsoampg .gt_indent_5 {
+#qcpwhqznaq .gt_indent_5 {
   text-indent: 25px;
 }
 
-#xyarsoampg .katex-display {
+#qcpwhqznaq .katex-display {
   display: inline-flex !important;
   margin-bottom: 0.75em !important;
 }
 
-#xyarsoampg div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
+#qcpwhqznaq div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
   height: 0px !important;
 }
 </style>
@@ -7787,24 +8425,24 @@ Table&nbsp;1: Measurement models supported by measr
 Table&nbsp;2: Structural models supported by measr
 </figcaption><div aria-describedby="tbl-strc-models-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output-display">
-<div id="hxvdwausbd" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<div id="nmcfecplzb" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
 <style>@import url("https://fonts.googleapis.com/css2?family=Open+Sans:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap");
-#hxvdwausbd table {
+#nmcfecplzb table {
   font-family: 'Open Sans', system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-#hxvdwausbd thead, #hxvdwausbd tbody, #hxvdwausbd tfoot, #hxvdwausbd tr, #hxvdwausbd td, #hxvdwausbd th {
+#nmcfecplzb thead, #nmcfecplzb tbody, #nmcfecplzb tfoot, #nmcfecplzb tr, #nmcfecplzb td, #nmcfecplzb th {
   border-style: none;
 }
 
-#hxvdwausbd p {
+#nmcfecplzb p {
   margin: 0;
   padding: 0;
 }
 
-#hxvdwausbd .gt_table {
+#nmcfecplzb .gt_table {
   display: table;
   border-collapse: collapse;
   line-height: normal;
@@ -7830,12 +8468,12 @@ Table&nbsp;2: Structural models supported by measr
   border-left-color: #D3D3D3;
 }
 
-#hxvdwausbd .gt_caption {
+#nmcfecplzb .gt_caption {
   padding-top: 4px;
   padding-bottom: 4px;
 }
 
-#hxvdwausbd .gt_title {
+#nmcfecplzb .gt_title {
   color: #333333;
   font-size: 125%;
   font-weight: initial;
@@ -7847,7 +8485,7 @@ Table&nbsp;2: Structural models supported by measr
   border-bottom-width: 0;
 }
 
-#hxvdwausbd .gt_subtitle {
+#nmcfecplzb .gt_subtitle {
   color: #333333;
   font-size: 85%;
   font-weight: initial;
@@ -7859,7 +8497,7 @@ Table&nbsp;2: Structural models supported by measr
   border-top-width: 0;
 }
 
-#hxvdwausbd .gt_heading {
+#nmcfecplzb .gt_heading {
   background-color: #FFFFFF;
   text-align: left;
   border-bottom-color: #FFFFFF;
@@ -7871,13 +8509,13 @@ Table&nbsp;2: Structural models supported by measr
   border-right-color: #D3D3D3;
 }
 
-#hxvdwausbd .gt_bottom_border {
+#nmcfecplzb .gt_bottom_border {
   border-bottom-style: solid;
   border-bottom-width: 2px;
   border-bottom-color: #D3D3D3;
 }
 
-#hxvdwausbd .gt_col_headings {
+#nmcfecplzb .gt_col_headings {
   border-top-style: solid;
   border-top-width: 3px;
   border-top-color: #FFFFFF;
@@ -7892,7 +8530,7 @@ Table&nbsp;2: Structural models supported by measr
   border-right-color: #D3D3D3;
 }
 
-#hxvdwausbd .gt_col_heading {
+#nmcfecplzb .gt_col_heading {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 80%;
@@ -7912,7 +8550,7 @@ Table&nbsp;2: Structural models supported by measr
   overflow-x: hidden;
 }
 
-#hxvdwausbd .gt_column_spanner_outer {
+#nmcfecplzb .gt_column_spanner_outer {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 80%;
@@ -7924,15 +8562,15 @@ Table&nbsp;2: Structural models supported by measr
   padding-right: 4px;
 }
 
-#hxvdwausbd .gt_column_spanner_outer:first-child {
+#nmcfecplzb .gt_column_spanner_outer:first-child {
   padding-left: 0;
 }
 
-#hxvdwausbd .gt_column_spanner_outer:last-child {
+#nmcfecplzb .gt_column_spanner_outer:last-child {
   padding-right: 0;
 }
 
-#hxvdwausbd .gt_column_spanner {
+#nmcfecplzb .gt_column_spanner {
   border-bottom-style: solid;
   border-bottom-width: 2px;
   border-bottom-color: #D3D3D3;
@@ -7944,11 +8582,11 @@ Table&nbsp;2: Structural models supported by measr
   width: 100%;
 }
 
-#hxvdwausbd .gt_spanner_row {
+#nmcfecplzb .gt_spanner_row {
   border-bottom-style: hidden;
 }
 
-#hxvdwausbd .gt_group_heading {
+#nmcfecplzb .gt_group_heading {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -7974,7 +8612,7 @@ Table&nbsp;2: Structural models supported by measr
   text-align: left;
 }
 
-#hxvdwausbd .gt_empty_group_heading {
+#nmcfecplzb .gt_empty_group_heading {
   padding: 0.5px;
   color: #333333;
   background-color: #FFFFFF;
@@ -7989,15 +8627,15 @@ Table&nbsp;2: Structural models supported by measr
   vertical-align: middle;
 }
 
-#hxvdwausbd .gt_from_md > :first-child {
+#nmcfecplzb .gt_from_md > :first-child {
   margin-top: 0;
 }
 
-#hxvdwausbd .gt_from_md > :last-child {
+#nmcfecplzb .gt_from_md > :last-child {
   margin-bottom: 0;
 }
 
-#hxvdwausbd .gt_row {
+#nmcfecplzb .gt_row {
   padding-top: 3px;
   padding-bottom: 3px;
   padding-left: 5px;
@@ -8016,7 +8654,7 @@ Table&nbsp;2: Structural models supported by measr
   overflow-x: hidden;
 }
 
-#hxvdwausbd .gt_stub {
+#nmcfecplzb .gt_stub {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 80%;
@@ -8029,7 +8667,7 @@ Table&nbsp;2: Structural models supported by measr
   padding-right: 5px;
 }
 
-#hxvdwausbd .gt_stub_row_group {
+#nmcfecplzb .gt_stub_row_group {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -8043,15 +8681,15 @@ Table&nbsp;2: Structural models supported by measr
   vertical-align: top;
 }
 
-#hxvdwausbd .gt_row_group_first td {
+#nmcfecplzb .gt_row_group_first td {
   border-top-width: 2px;
 }
 
-#hxvdwausbd .gt_row_group_first th {
+#nmcfecplzb .gt_row_group_first th {
   border-top-width: 2px;
 }
 
-#hxvdwausbd .gt_summary_row {
+#nmcfecplzb .gt_summary_row {
   color: #333333;
   background-color: #FFFFFF;
   text-transform: inherit;
@@ -8061,16 +8699,16 @@ Table&nbsp;2: Structural models supported by measr
   padding-right: 5px;
 }
 
-#hxvdwausbd .gt_first_summary_row {
+#nmcfecplzb .gt_first_summary_row {
   border-top-style: solid;
   border-top-color: #D3D3D3;
 }
 
-#hxvdwausbd .gt_first_summary_row.thick {
+#nmcfecplzb .gt_first_summary_row.thick {
   border-top-width: 2px;
 }
 
-#hxvdwausbd .gt_last_summary_row {
+#nmcfecplzb .gt_last_summary_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -8080,7 +8718,7 @@ Table&nbsp;2: Structural models supported by measr
   border-bottom-color: #D3D3D3;
 }
 
-#hxvdwausbd .gt_grand_summary_row {
+#nmcfecplzb .gt_grand_summary_row {
   color: #333333;
   background-color: #FFFFFF;
   text-transform: inherit;
@@ -8090,7 +8728,7 @@ Table&nbsp;2: Structural models supported by measr
   padding-right: 5px;
 }
 
-#hxvdwausbd .gt_first_grand_summary_row {
+#nmcfecplzb .gt_first_grand_summary_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -8100,7 +8738,7 @@ Table&nbsp;2: Structural models supported by measr
   border-top-color: #D3D3D3;
 }
 
-#hxvdwausbd .gt_last_grand_summary_row_top {
+#nmcfecplzb .gt_last_grand_summary_row_top {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -8110,11 +8748,11 @@ Table&nbsp;2: Structural models supported by measr
   border-bottom-color: #D3D3D3;
 }
 
-#hxvdwausbd .gt_striped {
+#nmcfecplzb .gt_striped {
   background-color: rgba(128, 128, 128, 0.05);
 }
 
-#hxvdwausbd .gt_table_body {
+#nmcfecplzb .gt_table_body {
   border-top-style: solid;
   border-top-width: 2px;
   border-top-color: #D3D3D3;
@@ -8123,7 +8761,7 @@ Table&nbsp;2: Structural models supported by measr
   border-bottom-color: #D3D3D3;
 }
 
-#hxvdwausbd .gt_footnotes {
+#nmcfecplzb .gt_footnotes {
   color: #333333;
   background-color: #FFFFFF;
   border-bottom-style: none;
@@ -8137,7 +8775,7 @@ Table&nbsp;2: Structural models supported by measr
   border-right-color: #D3D3D3;
 }
 
-#hxvdwausbd .gt_footnote {
+#nmcfecplzb .gt_footnote {
   margin: 0px;
   font-size: 90%;
   padding-top: 4px;
@@ -8146,7 +8784,7 @@ Table&nbsp;2: Structural models supported by measr
   padding-right: 5px;
 }
 
-#hxvdwausbd .gt_sourcenotes {
+#nmcfecplzb .gt_sourcenotes {
   color: #333333;
   background-color: #FFFFFF;
   border-bottom-style: none;
@@ -8160,7 +8798,7 @@ Table&nbsp;2: Structural models supported by measr
   border-right-color: #D3D3D3;
 }
 
-#hxvdwausbd .gt_sourcenote {
+#nmcfecplzb .gt_sourcenote {
   font-size: 12px;
   padding-top: 10px;
   padding-bottom: 10px;
@@ -8168,72 +8806,72 @@ Table&nbsp;2: Structural models supported by measr
   padding-right: 5px;
 }
 
-#hxvdwausbd .gt_left {
+#nmcfecplzb .gt_left {
   text-align: left;
 }
 
-#hxvdwausbd .gt_center {
+#nmcfecplzb .gt_center {
   text-align: center;
 }
 
-#hxvdwausbd .gt_right {
+#nmcfecplzb .gt_right {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
 
-#hxvdwausbd .gt_font_normal {
+#nmcfecplzb .gt_font_normal {
   font-weight: normal;
 }
 
-#hxvdwausbd .gt_font_bold {
+#nmcfecplzb .gt_font_bold {
   font-weight: bold;
 }
 
-#hxvdwausbd .gt_font_italic {
+#nmcfecplzb .gt_font_italic {
   font-style: italic;
 }
 
-#hxvdwausbd .gt_super {
+#nmcfecplzb .gt_super {
   font-size: 65%;
 }
 
-#hxvdwausbd .gt_footnote_marks {
+#nmcfecplzb .gt_footnote_marks {
   font-size: 75%;
   vertical-align: 0.4em;
   position: initial;
 }
 
-#hxvdwausbd .gt_asterisk {
+#nmcfecplzb .gt_asterisk {
   font-size: 100%;
   vertical-align: 0;
 }
 
-#hxvdwausbd .gt_indent_1 {
+#nmcfecplzb .gt_indent_1 {
   text-indent: 5px;
 }
 
-#hxvdwausbd .gt_indent_2 {
+#nmcfecplzb .gt_indent_2 {
   text-indent: 10px;
 }
 
-#hxvdwausbd .gt_indent_3 {
+#nmcfecplzb .gt_indent_3 {
   text-indent: 15px;
 }
 
-#hxvdwausbd .gt_indent_4 {
+#nmcfecplzb .gt_indent_4 {
   text-indent: 20px;
 }
 
-#hxvdwausbd .gt_indent_5 {
+#nmcfecplzb .gt_indent_5 {
   text-indent: 25px;
 }
 
-#hxvdwausbd .katex-display {
+#nmcfecplzb .katex-display {
   display: inline-flex !important;
   margin-bottom: 0.75em !important;
 }
 
-#hxvdwausbd div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
+#nmcfecplzb div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
   height: 0px !important;
 }
 </style>
@@ -8935,30 +9573,29 @@ font-style: inherit;">#&gt; # ℹ 262 more rows</span></span></code></pre></div>
 <pre><code>#&gt; ─ Session info ─────────────────────────────────────────────────────
 #&gt;  version      R version 4.6.2 (2026-10-29)
 #&gt;  language     (EN)
-#&gt;  date         2026-11-16
+#&gt;  date         2026-12-10
 #&gt;  pandoc       3.8.3
 #&gt;  quarto       1.11.9
 #&gt;  Stan (rstan) 2.39.0
 #&gt; 
 #&gt; ─ Packages ─────────────────────────────────────────────────────────
-#&gt;  package          version     date (UTC) source
-#&gt;  bridgesampling   1.2-1       2025-11-19 RSPM
-#&gt;  dcmdata          0.2.0       2026-03-10 RSPM
-#&gt;  dcmstan          0.1.0       2025-11-24 RSPM
-#&gt;  dplyr            1.2.1       2026-04-03 RSPM
-#&gt;  forcats          1.0.1       2025-09-25 RSPM
-#&gt;  ggplot2          4.0.3       2026-04-22 RSPM
-#&gt;  loo              2.10.1.9000 2026-11-16 repository (https://github.com/stan-dev/loo@b22ea49)
-#&gt;  lubridate        1.9.5       2026-02-04 RSPM
-#&gt;  measr            2.0.1       2026-03-27 RSPM
-#&gt;  posterior        1.7.1       2026-11-16 repository (https://github.com/stan-dev/posterior@6dd1e12)
-#&gt;  purrr            1.2.2       2026-04-10 RSPM
-#&gt;  readr            2.2.0       2026-02-19 RSPM
-#&gt;  rlang            1.3.0       2026-07-05 RSPM
-#&gt;  rstan            2.39.0.9000 2026-11-16 repository (https://github.com/stan-dev/rstan@81f6125)
-#&gt;  stringr          1.6.0       2025-11-04 RSPM
-#&gt;  tibble           3.3.1       2026-01-11 RSPM
-#&gt;  tidyr            1.3.2       2025-12-19 RSPM
+#&gt;  package     version     date (UTC) source
+#&gt;  dcmdata     0.2.0       2026-03-10 RSPM
+#&gt;  dcmstan     0.1.1       2026-11-30 RSPM
+#&gt;  dplyr       1.2.1       2026-04-03 RSPM
+#&gt;  forcats     1.0.1       2025-09-25 RSPM
+#&gt;  ggplot2     4.0.4       2026-11-14 RSPM
+#&gt;  loo         2.10.1.9000 2026-12-10 repository (https://github.com/stan-dev/loo@b22ea49)
+#&gt;  lubridate   1.9.5       2026-02-04 RSPM
+#&gt;  measr       2.1.0       2026-12-07 RSPM
+#&gt;  posterior   1.8.1       2026-11-26 RSPM
+#&gt;  purrr       1.2.2       2026-04-10 RSPM
+#&gt;  readr       2.2.0       2026-02-19 RSPM
+#&gt;  rlang       1.3.0       2026-07-05 RSPM
+#&gt;  rstan       2.39.0.9000 2026-12-10 repository (https://github.com/stan-dev/rstan@81f6125)
+#&gt;  stringr     1.6.0       2025-11-04 RSPM
+#&gt;  tibble      3.3.1       2026-01-11 RSPM
+#&gt;  tidyr       1.3.2       2025-12-19 RSPM
 #&gt; 
 #&gt; ────────────────────────────────────────────────────────────────────</code></pre>
 </div>

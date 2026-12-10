@@ -1,0 +1,943 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+<meta charset="UTF-8">
+<meta name="generator" content="quarto-1.11.9">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+<meta name="author" content="W. Jake Thompson">
+<meta name="dcterms.date" content="2026-12-02">
+<meta name="description" content="A new Stan backend that doesn’t need a C++ toolchain, model comparisons with the InterModel Vigorish, and corrected reliability statistics.">
+<title>measr 2.1.0 – r-dcm</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+/* CSS for citations */
+div.csl-bib-body { }
+div.csl-entry {
+  clear: both;
+  margin-bottom: 0em;
+}
+.hanging-indent div.csl-entry {
+  margin-left:2em;
+  text-indent:-2em;
+}
+div.csl-left-margin {
+  min-width:2em;
+  float:left;
+}
+div.csl-right-inline {
+  margin-left:2em;
+  padding-left:1em;
+}
+div.csl-indent {
+  margin-left: 2em;
+}</style>
+
+<script src="../../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../../">
+<link href="../../assets/img/favicon-96x96.png" rel="icon" type="image/png">
+<script src="../../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="../../site_libs/quarto-html/popper.min.js"></script>
+<script src="../../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-9ae5c72b37dfa155a0c3e107e79de40a.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../../site_libs/bootstrap/bootstrap-7590f536e0e2f848e2e790139df7ec32.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="../../site_libs/quarto-contrib/fontawesome6-1.2.0/all.min.css" rel="stylesheet">
+<link href="../../site_libs/quarto-contrib/fontawesome6-1.2.0/latex-fontsize.css" rel="stylesheet"><script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script><style>
+
+      .quarto-title-block .quarto-title-banner {
+        background-image: url(featured.jpg);
+background-size: cover;
+      }
+</style>
+<script data-goatcounter="https://r-dcm.goatcounter.com/count" async="" src="//gc.zgo.at/count.js"></script><style>
+.cell-output-stdout code {
+  word-break: break-wor !important;
+  white-space: pre-wrap !important;
+}
+</style>
+<meta property="og:title" content="measr 2.1.0">
+<meta property="og:description" content="A new Stan backend that doesn’t need a C++ toolchain, model comparisons with the InterModel Vigorish, and corrected reliability statistics.">
+<meta property="og:image" content="https://r-dcm.org/blog/2026-12-measr-2.1.0/featured.jpg">
+<meta property="og:site_name" content="r-dcm">
+<meta property="og:image:alt" content="A large hexagon overlayed on smaller tessellated hexagons.">
+<meta property="og:image:height" content="3456">
+<meta property="og:image:width" content="5184">
+<meta name="twitter:title" content="measr 2.1.0">
+<meta name="twitter:description" content="A new Stan backend that doesn’t need a C++ toolchain, model comparisons with the InterModel Vigorish, and corrected reliability statistics.">
+<meta name="twitter:image" content="https://r-dcm.org/blog/2026-12-measr-2.1.0/featured.jpg">
+<meta name="twitter:image:alt" content="A large hexagon overlayed on smaller tessellated hexagons.">
+<meta name="twitter:creator" content="@wjakethompson">
+<meta name="twitter:site" content="@atlas4learning">
+<meta name="twitter:card" content="summary_large_image">
+</head>
+<body class="floating nav-fixed quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top quarto-banner"><nav class="navbar navbar-expand-lg " data-bs-theme="dark" aria-label="Site"><div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a class="navbar-brand" href="../../index.html">
+    <span class="navbar-title">r-dcm</span>
+    </a>
+  </div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll ms-auto">
+<li class="nav-item">
+    <a class="nav-link" href="../../start/index.html"> 
+<span class="menu-text">Get Started</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../../blog/index.html"> 
+<span class="menu-text">Blog</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../../team/index.html"> 
+<span class="menu-text">Our Team</span></a>
+  </li>  
+  <li class="nav-item compact">
+    <a class="nav-link" href="https://github.com/r-dcm"> <i class="bi bi-github" role="img" aria-label="GitHub">
+</i> 
+<span class="menu-text"></span></a>
+  </li>  
+</ul>
+</div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+</div>
+            <div id="quarto-search" class="" title="Search"></div>
+      </div> <!-- /container-fluid -->
+    </nav></header><!-- content --><header id="title-block-header" class="quarto-title-block default toc-left page-columns page-full"><div class="quarto-title-banner page-columns page-full">
+    <div class="quarto-title column-body">
+      <h1 class="title">measr 2.1.0</h1>
+                  <div>
+        <div class="description">
+          A new Stan backend that doesn’t need a C++ toolchain, model comparisons with the InterModel Vigorish, and corrected reliability statistics.
+        </div>
+      </div>
+                          <div class="quarto-categories">
+                <div class="quarto-category">package</div>
+                <div class="quarto-category">measr</div>
+              </div>
+                  </div>
+  </div>
+    
+  <div class="quarto-title-meta-author">
+    <div class="quarto-title-meta-heading">Author</div>
+    <div class="quarto-title-meta-heading">Affiliation</div>
+    
+      <div class="quarto-title-meta-contents">
+      <p class="author"><a href="https://www.wjakethompson.com">W. Jake Thompson</a> <a href="https://orcid.org/0000-0001-7339-0300" class="quarto-title-author-orcid" aria-label="ORCID profile for W. Jake Thompson"> <img alt="" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAGXRFWHRTb2Z0d2FyZQBBZG9iZSBJbWFnZVJlYWR5ccllPAAAA2ZpVFh0WE1MOmNvbS5hZG9iZS54bXAAAAAAADw/eHBhY2tldCBiZWdpbj0i77u/IiBpZD0iVzVNME1wQ2VoaUh6cmVTek5UY3prYzlkIj8+IDx4OnhtcG1ldGEgeG1sbnM6eD0iYWRvYmU6bnM6bWV0YS8iIHg6eG1wdGs9IkFkb2JlIFhNUCBDb3JlIDUuMC1jMDYwIDYxLjEzNDc3NywgMjAxMC8wMi8xMi0xNzozMjowMCAgICAgICAgIj4gPHJkZjpSREYgeG1sbnM6cmRmPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5LzAyLzIyLXJkZi1zeW50YXgtbnMjIj4gPHJkZjpEZXNjcmlwdGlvbiByZGY6YWJvdXQ9IiIgeG1sbnM6eG1wTU09Imh0dHA6Ly9ucy5hZG9iZS5jb20veGFwLzEuMC9tbS8iIHhtbG5zOnN0UmVmPSJodHRwOi8vbnMuYWRvYmUuY29tL3hhcC8xLjAvc1R5cGUvUmVzb3VyY2VSZWYjIiB4bWxuczp4bXA9Imh0dHA6Ly9ucy5hZG9iZS5jb20veGFwLzEuMC8iIHhtcE1NOk9yaWdpbmFsRG9jdW1lbnRJRD0ieG1wLmRpZDo1N0NEMjA4MDI1MjA2ODExOTk0QzkzNTEzRjZEQTg1NyIgeG1wTU06RG9jdW1lbnRJRD0ieG1wLmRpZDozM0NDOEJGNEZGNTcxMUUxODdBOEVCODg2RjdCQ0QwOSIgeG1wTU06SW5zdGFuY2VJRD0ieG1wLmlpZDozM0NDOEJGM0ZGNTcxMUUxODdBOEVCODg2RjdCQ0QwOSIgeG1wOkNyZWF0b3JUb29sPSJBZG9iZSBQaG90b3Nob3AgQ1M1IE1hY2ludG9zaCI+IDx4bXBNTTpEZXJpdmVkRnJvbSBzdFJlZjppbnN0YW5jZUlEPSJ4bXAuaWlkOkZDN0YxMTc0MDcyMDY4MTE5NUZFRDc5MUM2MUUwNEREIiBzdFJlZjpkb2N1bWVudElEPSJ4bXAuZGlkOjU3Q0QyMDgwMjUyMDY4MTE5OTRDOTM1MTNGNkRBODU3Ii8+IDwvcmRmOkRlc2NyaXB0aW9uPiA8L3JkZjpSREY+IDwveDp4bXBtZXRhPiA8P3hwYWNrZXQgZW5kPSJyIj8+84NovQAAAR1JREFUeNpiZEADy85ZJgCpeCB2QJM6AMQLo4yOL0AWZETSqACk1gOxAQN+cAGIA4EGPQBxmJA0nwdpjjQ8xqArmczw5tMHXAaALDgP1QMxAGqzAAPxQACqh4ER6uf5MBlkm0X4EGayMfMw/Pr7Bd2gRBZogMFBrv01hisv5jLsv9nLAPIOMnjy8RDDyYctyAbFM2EJbRQw+aAWw/LzVgx7b+cwCHKqMhjJFCBLOzAR6+lXX84xnHjYyqAo5IUizkRCwIENQQckGSDGY4TVgAPEaraQr2a4/24bSuoExcJCfAEJihXkWDj3ZAKy9EJGaEo8T0QSxkjSwORsCAuDQCD+QILmD1A9kECEZgxDaEZhICIzGcIyEyOl2RkgwAAhkmC+eAm0TAAAAABJRU5ErkJggg=="></a></p>
+    </div>
+    <div class="quarto-title-meta-contents">
+          <p class="affiliation">
+              <a href="https://atlas.ku.edu">
+              ATLAS, University of Kansas
+              </a>
+            </p>
+        </div>
+    </div>
+
+  <div class="quarto-title-meta">
+
+        
+      <div>
+      <div class="quarto-title-meta-heading">Published</div>
+      <div class="quarto-title-meta-contents">
+        <p class="date">December 2, 2026</p>
+      </div>
+    </div>
+    
+      
+    </div>
+    
+  
+  </header><div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto" aria-label="Section"><nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active"><h2 id="toc-title">Contents</h2>
+   
+  <ul>
+<li>
+<a href="#breaking-changes" id="toc-breaking-changes" class="nav-link active" data-scroll-target="#breaking-changes">Breaking changes</a>
+  <ul class="collapse">
+<li><a href="#reliability-statistics" id="toc-reliability-statistics" class="nav-link" data-scroll-target="#reliability-statistics">Reliability statistics</a></li>
+  <li><a href="#aic-and-bic" id="toc-aic-and-bic" class="nav-link" data-scroll-target="#aic-and-bic">AIC and BIC</a></li>
+  </ul>
+</li>
+  <li><a href="#estimate-models-without-a-c-toolchain" id="toc-estimate-models-without-a-c-toolchain" class="nav-link" data-scroll-target="#estimate-models-without-a-c-toolchain">Estimate models without a C++ toolchain</a></li>
+  <li><a href="#comparing-models-with-the-intermodel-vigorish" id="toc-comparing-models-with-the-intermodel-vigorish" class="nav-link" data-scroll-target="#comparing-models-with-the-intermodel-vigorish">Comparing models with the InterModel Vigorish</a></li>
+  <li><a href="#extracting-classifications" id="toc-extracting-classifications" class="nav-link" data-scroll-target="#extracting-classifications">Extracting classifications</a></li>
+  <li><a href="#other-improvements" id="toc-other-improvements" class="nav-link" data-scroll-target="#other-improvements">Other improvements</a></li>
+  
+  </ul></nav>
+</nav><div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar zindex-bottom">
+    </div>
+<!-- main -->
+<main class="content quarto-banner-title-block" id="quarto-document-content" tabindex="-1"><p>We’re thrilled to announce the release of <a href="https://measr.r-dcm.org">measr</a> 2.1.0. measr is an <a href="https://r-project.org"><em>R</em></a> package for estimating and evaluating diagnostic classification models (DCMs). You can specify a variety of DCMs, choose a <a href="https://mc-stan.org"><em>Stan</em></a> backend and estimation method, and then evaluate the model using a wide range of model fit analyses.</p>
+<p>You can install measr from CRAN with:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html">install.packages</a></span><span class="op">(</span><span class="st">"measr"</span><span class="op">)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>This release adds a new estimation backend, a new method for comparing models, and functions for extracting respondent classifications. It also fixes several reliability statistics and changes how information criteria are calculated for some models, so results from earlier versions may change. You can see a full list of changes in the <a href="https://measr.r-dcm.org/news/index.html#measr-210">release notes</a>.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html">library</a></span><span class="op">(</span><span class="va"><a href="https://measr.r-dcm.org">measr</a></span><span class="op">)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<section id="breaking-changes" class="level2"><h2 class="anchored" data-anchor-id="breaking-changes">Breaking changes</h2>
+<p>Two changes in this release will alter results you calculated with earlier versions of measr. In both cases, results stored in a saved model object are not updated automatically, so you’ll need to recalculate them.</p>
+<section id="reliability-statistics" class="level3"><h3 class="anchored" data-anchor-id="reliability-statistics">Reliability statistics</h3>
+<p><code><a href="https://measr.r-dcm.org/reference/reliability.html">reliability()</a></code> now returns correct values for several of the <code>map_reliability</code> statistics, which measure classification accuracy and consistency for each attribute.</p>
+<ul>
+<li>
+<code>kappa_a</code> and <code>kappa_c</code> are now calculated as defined by <span class="citation" data-cites="johnson2018">Johnson &amp; Sinharay (<a href="#ref-johnson2018" role="doc-biblioref">2018</a>, Eq. 30)</span>. The kappa values reported for the ECPE data in that article do not follow Eq. 30, so they won’t match the values from measr.</li>
+<li>
+<code>tetra_a</code> is now the squared tetrachoric correlation, also following <span class="citation" data-cites="johnson2018">Johnson &amp; Sinharay (<a href="#ref-johnson2018" role="doc-biblioref">2018</a>)</span>.</li>
+<li>
+<code>pc_prime</code> now uses the attribute prevalence, and no longer depends on the <code>threshold</code>.</li>
+<li>Accuracy and consistency statistics are now correct when <code>threshold</code> is a named vector in a different order than the attributes in the Q-matrix.</li>
+</ul>
+<p>If you’ve added reliability information to a model with <code><a href="https://measr.r-dcm.org/reference/model_evaluation.html">add_reliability()</a></code>, recalculate it with <code>overwrite = TRUE</code>.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">my_model</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://measr.r-dcm.org/reference/model_evaluation.html">add_reliability</a></span><span class="op">(</span><span class="va">my_model</span>, overwrite <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section><section id="aic-and-bic" class="level3"><h3 class="anchored" data-anchor-id="aic-and-bic">AIC and BIC</h3>
+<p>For models estimated with <code>method = "optim"</code>, <code><a href="https://measr.r-dcm.org/reference/aic-bic.html">aic()</a></code> and <code><a href="https://measr.r-dcm.org/reference/aic-bic.html">bic()</a></code> now use the log-likelihood at the posterior mode. Previously, the rstan and cmdstanr backends used the optimizer’s objective value, which is the log posterior and includes the priors. The new values also agree across backends: the number of parameters used for the penalty no longer counts <code>lp__</code> for models estimated with cmdstanr.</p>
+<p>To update stored values, use <code>force = TRUE</code> in <code><a href="https://measr.r-dcm.org/reference/aic-bic.html">aic()</a></code> and <code><a href="https://measr.r-dcm.org/reference/aic-bic.html">bic()</a></code>, or <code>add_criterion(overwrite = TRUE)</code>.</p>
+</section></section><section id="estimate-models-without-a-c-toolchain" class="level2"><h2 class="anchored" data-anchor-id="estimate-models-without-a-c-toolchain">Estimate models without a C++ toolchain</h2>
+<p>Up until now, estimating models with measr required compiling <em>Stan</em> code, either ahead of time (rstan) or when the model is estimated (cmdstanr). For many users, especially those on Windows or using computers managed by their institution, getting a working C++ toolchain is the hardest part of getting started.</p>
+<p>measr now supports a third backend: <a href="https://github.com/seantalts/stanli">stanli</a>, a <em>Stan</em> interpreter that runs <em>Stan</em> programs without compiling them. stanli isn’t on CRAN yet, so you’ll need to install it from r-universe, and then install its runtime library:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html">install.packages</a></span><span class="op">(</span></span>
+<span>  <span class="st">"stanli"</span>,</span>
+<span>  repos <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="st">"https://seantalts.r-universe.dev"</span>, <span class="fu"><a href="https://rdrr.io/r/base/options.html">getOption</a></span><span class="op">(</span><span class="st">"repos"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu">stanli</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/stanli/man/stanli_install.html">stanli_install</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Once stanli is installed, use <code>backend = "stanli"</code> in <code><a href="https://measr.r-dcm.org/reference/dcm_estimate.html">dcm_estimate()</a></code>. All estimation methods are supported, and all of measr’s post-estimation functions work with models estimated with stanli. As a bonus, stanli is often much quicker at estimating models as well!</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">lcdm_spec</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://dcmstan.r-dcm.org/reference/dcm_specify.html">dcm_specify</a></span><span class="op">(</span></span>
+<span>  qmatrix <span class="op">=</span> <span class="va">pie_ft_qmatrix</span>,</span>
+<span>  identifier <span class="op">=</span> <span class="st">"task"</span>,</span>
+<span>  measurement_model <span class="op">=</span> <span class="fu"><a href="https://dcmstan.r-dcm.org/reference/measurement-model.html">lcdm</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>  structural_model <span class="op">=</span> <span class="fu"><a href="https://dcmstan.r-dcm.org/reference/structural-model.html">unconstrained</a></span><span class="op">(</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">pie_lcdm</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://measr.r-dcm.org/reference/dcm_estimate.html">dcm_estimate</a></span><span class="op">(</span></span>
+<span>  dcm_spec <span class="op">=</span> <span class="va">lcdm_spec</span>,</span>
+<span>  data <span class="op">=</span> <span class="va">pie_ft_data</span>,</span>
+<span>  identifier <span class="op">=</span> <span class="st">"student"</span>,</span>
+<span>  method <span class="op">=</span> <span class="st">"mcmc"</span>,</span>
+<span>  backend <span class="op">=</span> <span class="st">"stanli"</span>,</span>
+<span>  file <span class="op">=</span> <span class="st">"fits/pie-stanli-lcdm"</span></span>
+<span><span class="op">)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>There are two differences to be aware of. First, stanli doesn’t support standalone generated quantities, so measr uses rstan for those calculations (e.g., in <code><a href="https://measr.r-dcm.org/reference/score.html">score()</a></code> and <code><a href="https://measr.r-dcm.org/reference/loglik_array.html">loglik_array()</a></code>). Second, with <code>method = "optim"</code>, stanli’s estimated mode includes the Jacobian adjustment, so estimates can differ slightly from those found with rstan or cmdstanr.</p>
+</section><section id="comparing-models-with-the-intermodel-vigorish" class="level2"><h2 class="anchored" data-anchor-id="comparing-models-with-the-intermodel-vigorish">Comparing models with the InterModel Vigorish</h2>
+<p>measr already supports several methods for comparing models, including information criteria (<code><a href="https://measr.r-dcm.org/reference/aic-bic.html">aic()</a></code>, <code><a href="https://measr.r-dcm.org/reference/aic-bic.html">bic()</a></code>), cross-validation (<code><a href="https://mc-stan.org/loo/reference/loo.html">loo()</a></code>, <code><a href="https://mc-stan.org/loo/reference/waic.html">waic()</a></code>), and Bayes factors (<code><a href="https://measr.r-dcm.org/reference/bayes_factor.html">bayes_factor()</a></code>). This release adds the InterModel Vigorish <span class="citation" data-cites="imv-irt imv">(IMV; <a href="#ref-imv-irt" role="doc-biblioref">Domingue et al., 2024</a>, <a href="#ref-imv" role="doc-biblioref">2025</a>)</span> with <code><a href="https://measr.r-dcm.org/reference/imv.html">imv()</a></code>.</p>
+<p>The IMV measures how much better one model predicts item responses than another. It works by translating each model’s predictive accuracy into the weight of a coin with the same amount of uncertainty. The difference between models is then described as the expected winnings of a bet (per dollar wagered) placed by someone who knows the weight of the more accurate coin. Because the IMV is the expected winnings of a bet, values can be compared across models and data sets. For context, <span class="citation" data-cites="imv-irt">Domingue et al. (<a href="#ref-imv-irt" role="doc-biblioref">2024</a>)</span> found that a 1-parameter logistic item response theory (IRT) model improved on predictions from item <em>p</em>-values with an IMV of about 0.1, and a 2-parameter logistic model improved on the 1-parameter model with an IMV of about 0.01.</p>
+<p>To demonstrate, we’ll estimate another model (an HDCM model with an enforced <a href="../start/hierarchies/">attribute hierarchy</a>) for the PIE field test data.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">pie_hdcm</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://measr.r-dcm.org/reference/dcm_estimate.html">dcm_estimate</a></span><span class="op">(</span></span>
+<span>  <span class="fu"><a href="https://dcmstan.r-dcm.org/reference/dcm_specify.html">dcm_specify</a></span><span class="op">(</span></span>
+<span>    qmatrix <span class="op">=</span> <span class="va">pie_ft_qmatrix</span>,</span>
+<span>    identifier <span class="op">=</span> <span class="st">"task"</span>,</span>
+<span>    measurement_model <span class="op">=</span> <span class="fu"><a href="https://dcmstan.r-dcm.org/reference/measurement-model.html">lcdm</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>    structural_model <span class="op">=</span> <span class="fu"><a href="https://dcmstan.r-dcm.org/reference/structural-model.html">hdcm</a></span><span class="op">(</span><span class="st">"L1 -&gt; L2 -&gt; L3"</span><span class="op">)</span></span>
+<span>  <span class="op">)</span>,</span>
+<span>  data <span class="op">=</span> <span class="va">pie_ft_data</span>,</span>
+<span>  identifier <span class="op">=</span> <span class="st">"student"</span>,</span>
+<span>  method <span class="op">=</span> <span class="st">"mcmc"</span>,</span>
+<span>  backend <span class="op">=</span> <span class="st">"stanli"</span>,</span>
+<span>  file <span class="op">=</span> <span class="st">"fits/pie-stanli-hdcm"</span></span>
+<span><span class="op">)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>We can then pass both models to <code><a href="https://measr.r-dcm.org/reference/imv.html">imv()</a></code>. The first model is the baseline in each comparison. By default, each model is also compared to a null model that predicts every response with the item’s <em>p</em>-value (<code>null_model = "item"</code>).</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">imv_compare</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://measr.r-dcm.org/reference/imv.html">imv</a></span><span class="op">(</span><span class="va">pie_hdcm</span>, <span class="va">pie_lcdm</span><span class="op">)</span></span>
+<span><span class="va">imv_compare</span></span>
+<span><span class="co">#&gt; # A tibble: 3 × 3</span></span>
+<span><span class="co">#&gt;   baseline enhanced      imv</span></span>
+<span><span class="co">#&gt;   &lt;chr&gt;    &lt;chr&gt;       &lt;dbl&gt;</span></span>
+<span><span class="co">#&gt; 1 item     pie_hdcm  0.0754 </span></span>
+<span><span class="co">#&gt; 2 item     pie_lcdm  0.0742 </span></span>
+<span><span class="co">#&gt; 3 pie_hdcm pie_lcdm -0.00114</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>A positive IMV means the enhanced model predicts responses better than the baseline. Both DCMs improve on the item <em>p</em>-values. You would win ~$0.07 for every dollar bet on each model over the null <em>p</em>-value model. When comparing the LCDM and HDCM directly, you’d lose &lt;$0.01 per dollar bet on the LCDM over the HDCM, so these models perform about equally.</p>
+<p>The IMV is based on the likelihood, so it will favor more complex models if it’s calculated with the same responses used to estimate the model. Therefore, <code><a href="https://measr.r-dcm.org/reference/imv.html">imv()</a></code> always uses out-of-sample predictions. By default (<code>cv = "loro"</code>), each response is predicted from the respondent’s class probabilities based on all of their <em>other</em> responses (i.e., leave-one-response-out; LORO). This doesn’t require estimating any new models, but the item parameters are still estimated using the response being predicted, so the IMV may still slightly favor more complex models.</p>
+<p>For a stricter comparison, <code>cv = "kfold"</code> uses k-fold cross-validation, where each model is re-estimated with a portion of the responses held out. This takes longer, but it also gives the standard deviation of the IMV across folds as a measure of uncertainty. Like other model comparisons, the out-of-sample predictions can be stored in the model with <code>add_criterion(criterion = "imv")</code> so they are reused the next time you call <code><a href="https://measr.r-dcm.org/reference/imv.html">imv()</a></code>. Here we see the HDCM advantage over the null <em>p</em>-values model drops from 0.075 to 0.065. measr also provides the standard deviation of the IMV values across the 10 folds that were estimated.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://measr.r-dcm.org/reference/imv.html">imv</a></span><span class="op">(</span><span class="va">pie_hdcm</span>, cv <span class="op">=</span> <span class="st">"kfold"</span>, folds <span class="op">=</span> <span class="fl">10</span><span class="op">)</span></span>
+<span><span class="co">#&gt; # A tibble: 1 × 4</span></span>
+<span><span class="co">#&gt;   baseline enhanced    imv imv_sd</span></span>
+<span><span class="co">#&gt;   &lt;chr&gt;    &lt;chr&gt;     &lt;dbl&gt;  &lt;dbl&gt;</span></span>
+<span><span class="co">#&gt; 1 item     pie_hdcm 0.0648 0.0309</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>You can also supply your own holdout sample with <code>newdata</code>. For example, if we could estimate our models using the <code>pie_ft_data</code>, but then evaluate the models using IMV with pilot data that was collected following the field test.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html">library</a></span><span class="op">(</span><span class="va"><a href="https://tidyverse.tidyverse.org">tidyverse</a></span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">pie_newdata</span> <span class="op">&lt;-</span> <span class="va">pie_pilot_data</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html">mutate</a></span><span class="op">(</span>student <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html">paste0</a></span><span class="op">(</span><span class="va">student</span>, <span class="st">"_"</span>, <span class="va">time</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html">select</a></span><span class="op">(</span><span class="fu"><a href="https://tidyselect.r-lib.org/reference/all_of.html">any_of</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html">colnames</a></span><span class="op">(</span><span class="va">pie_ft_data</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://measr.r-dcm.org/reference/imv.html">imv</a></span><span class="op">(</span><span class="va">pie_hdcm</span>, <span class="va">pie_lcdm</span>, newdata <span class="op">=</span> <span class="va">pie_newdata</span>, identifier <span class="op">=</span> <span class="st">"student"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; # A tibble: 3 × 3</span></span>
+<span><span class="co">#&gt;   baseline enhanced      imv</span></span>
+<span><span class="co">#&gt;   &lt;chr&gt;    &lt;chr&gt;       &lt;dbl&gt;</span></span>
+<span><span class="co">#&gt; 1 item     pie_hdcm  0.151  </span></span>
+<span><span class="co">#&gt; 2 item     pie_lcdm  0.144  </span></span>
+<span><span class="co">#&gt; 3 pie_hdcm pie_lcdm -0.00595</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Here we see an even bigger advantage for our models over the null <em>p</em>-values model, but still similar performance between the LCDM and HDCM models (as we saw with the default LORO).</p>
+</section><section id="extracting-classifications" class="level2"><h2 class="anchored" data-anchor-id="extracting-classifications">Extracting classifications</h2>
+<p>measr has always reported respondents’ class and attribute probabilities. Often, however, we need to make a decision about each respondent: which profile they most likely belong to, or whether they are proficient on each attribute. <code><a href="https://measr.r-dcm.org/reference/measr_extract.html">measr_extract()</a></code> can now return these classifications directly.</p>
+<p><code>what = "profile_classification"</code> returns the most likely profile for each respondent.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://measr.r-dcm.org/reference/measr_extract.html">measr_extract</a></span><span class="op">(</span><span class="va">pie_hdcm</span>, what <span class="op">=</span> <span class="st">"profile_classification"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; # A tibble: 172 × 2</span></span>
+<span><span class="co">#&gt;    student class  </span></span>
+<span><span class="co">#&gt;    &lt;chr&gt;   &lt;chr&gt;  </span></span>
+<span><span class="co">#&gt;  1 8978593 [1,1,1]</span></span>
+<span><span class="co">#&gt;  2 5231294 [1,1,1]</span></span>
+<span><span class="co">#&gt;  3 3681220 [1,1,0]</span></span>
+<span><span class="co">#&gt;  4 7763384 [1,1,0]</span></span>
+<span><span class="co">#&gt;  5 1913897 [1,1,0]</span></span>
+<span><span class="co">#&gt;  6 0692477 [1,1,1]</span></span>
+<span><span class="co">#&gt;  7 6961042 [1,1,0]</span></span>
+<span><span class="co">#&gt;  8 4241777 [1,1,0]</span></span>
+<span><span class="co">#&gt;  9 3068583 [1,1,0]</span></span>
+<span><span class="co">#&gt; 10 6607413 [1,1,0]</span></span>
+<span><span class="co">#&gt; # ℹ 162 more rows</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p><code>what = "attribute_classification"</code> returns a binary classification for each respondent on each attribute. Respondents are classified as proficient (<code>1</code>) when their attribute probability is greater than or equal to the <code>threshold</code>. The <code>threshold</code> defaults to 0.5, and can be a single value for all attributes or a separate value for each attribute.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://measr.r-dcm.org/reference/measr_extract.html">measr_extract</a></span><span class="op">(</span></span>
+<span>  <span class="va">pie_hdcm</span>,</span>
+<span>  what <span class="op">=</span> <span class="st">"attribute_classification"</span>,</span>
+<span>  threshold <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span>L1 <span class="op">=</span> <span class="fl">0.6</span>, L2 <span class="op">=</span> <span class="fl">0.5</span>, L3 <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="co">#&gt; # A tibble: 172 × 4</span></span>
+<span><span class="co">#&gt;    student    L1    L2    L3</span></span>
+<span><span class="co">#&gt;    &lt;chr&gt;   &lt;int&gt; &lt;int&gt; &lt;int&gt;</span></span>
+<span><span class="co">#&gt;  1 8978593     1     1     1</span></span>
+<span><span class="co">#&gt;  2 5231294     1     1     1</span></span>
+<span><span class="co">#&gt;  3 3681220     1     1     0</span></span>
+<span><span class="co">#&gt;  4 7763384     1     1     0</span></span>
+<span><span class="co">#&gt;  5 1913897     1     1     0</span></span>
+<span><span class="co">#&gt;  6 0692477     1     1     1</span></span>
+<span><span class="co">#&gt;  7 6961042     1     1     0</span></span>
+<span><span class="co">#&gt;  8 4241777     1     1     0</span></span>
+<span><span class="co">#&gt;  9 3068583     1     1     0</span></span>
+<span><span class="co">#&gt; 10 6607413     1     1     0</span></span>
+<span><span class="co">#&gt; # ℹ 162 more rows</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Thresholds also matter for reliability. <code><a href="https://measr.r-dcm.org/reference/reliability.html">reliability()</a></code> now reports the threshold used for each attribute in the <code>map_reliability</code> accuracy and consistency tables, and <code>measr_extract(what = "classification_reliability")</code> gains <code>threshold</code> and <code>force</code> arguments. If the reliability information stored in a model was calculated with a different threshold than the one you request, measr will warn you.</p>
+</section><section id="other-improvements" class="level2"><h2 class="anchored" data-anchor-id="other-improvements">Other improvements</h2>
+<ul>
+<li><p>Log marginal likelihoods and Bayes factors (<code><a href="https://measr.r-dcm.org/reference/log_mll.html">log_mll()</a></code> and <code><a href="https://measr.r-dcm.org/reference/bayes_factor.html">bayes_factor()</a></code>) are now available for models estimated with cmdstanr, using <code>method = "mcmc"</code> or <code>method = "variational"</code>. <code><a href="https://measr.r-dcm.org/reference/bayes_factor.html">bayes_factor()</a></code> also now returns valid posterior probabilities when there are large differences between models.</p></li>
+<li><p><code><a href="https://measr.r-dcm.org/reference/score.html">score()</a></code> now calculates new respondent estimates when <code>newdata</code> is provided, instead of returning the estimates stored in the model. Respondents in <code>newdata</code> are also now labeled with their own identifiers.</p></li>
+<li><p>measr has fewer dependencies. dtplyr, fs, glue, imv, matrixStats, and psych are no longer imported, and bridgesampling is now suggested. You’ll be prompted to install bridgesampling if you use a function that needs it.</p></li>
+<li><p><code><a href="https://measr.r-dcm.org/reference/fit_ppmc.html">fit_ppmc()</a></code> is faster when calculating conditional probabilities (<code>item_fit = "conditional_prob"</code>).</p></li>
+</ul></section><div id="quarto-appendix" class="default"><section id="acknowledgments" class="level2 appendix"><h2 class="anchored quarto-appendix-heading">Acknowledgments</h2><div class="quarto-appendix-contents">
+<p>A big thank you <a href="https://github.com/chenyangsu">@chenyangsu</a> who helped resolve <a href="https://github.com/r-dcm/measr/pull/97">an issue</a> related to how measr handles new data in <code><a href="https://measr.r-dcm.org/reference/score.html">score()</a></code>.</p>
+<p>The research reported here was supported by the Institute of Education Sciences, U.S. Department of Education, through Grants <a href="https://ies.ed.gov/use-work/awards/improving-software-and-methods-estimating-diagnostic-classification-models-and-evaluating-model-fit?ID=4546">R305D210045</a> and <a href="https://ies.ed.gov/use-work/awards/expanding-functionality-and-accessibility-software-diagnostic-measurement?ID=6075">R305D240032</a> to the University of Kansas Center for Research, Inc., ATLAS. The opinions expressed are those of the authors and do not represent the views of the Institute or the U.S. Department of Education.</p>
+<p>Featured photo by <a href="https://unsplash.com/@siora18?utm_source=unsplash&amp;utm_medium=referral&amp;utm_content=creditCopyText">Siora Photography</a> on <a href="https://unsplash.com/photos/selective-focus-photography-of-tape-measure-cixohzDpNIo?utm_source=unsplash&amp;utm_medium=referral&amp;utm_content=creditCopyText">Unsplash</a>.</p>
+
+
+
+</div></section><section class="quarto-appendix-contents" role="doc-bibliography" id="quarto-bibliography"><h2 class="anchored quarto-appendix-heading">References</h2><div id="refs" class="references csl-bib-body hanging-indent" data-entry-spacing="0" data-line-spacing="2" role="list">
+<div id="ref-imv-irt" class="csl-entry" role="listitem">
+Domingue, B. W., Kanopka, K., Kapoor, R., Pohl, S., Chalmers, R. P., Rahal, C., &amp; Rhemtulla, M. (2024). The <span>InterModel</span> <span>Vigorish</span> as a lens for understanding (and quantifying) the value of item response models for dichotomously coded items. <em>Psychometrika</em>, <em>89</em>(3), 1034–1054. <a href="https://doi.org/10.1007/s11336-024-09977-2">https://doi.org/10.1007/s11336-024-09977-2</a>
+</div>
+<div id="ref-imv" class="csl-entry" role="listitem">
+Domingue, B. W., Rahal, C., Faul, J., Freese, J., Kanopka, K., Rigos, A., Stenhaug, B., &amp; Tripathi, A. S. (2025). The <span>InterModel</span> <span>Vigorish</span> (<span>IMV</span>) as a flexible and portable approach for quantifying predictive accuracy with binary outcomes. <em>PLOS ONE</em>, <em>20</em>(3), e0316491. <a href="https://doi.org/10.1371/journal.pone.0316491">https://doi.org/10.1371/journal.pone.0316491</a>
+</div>
+<div id="ref-johnson2018" class="csl-entry" role="listitem">
+Johnson, M. S., &amp; Sinharay, S. (2018). Measures of agreement to assess attribute-level classification accuracy and consistency for cognitive diagnostic assessments. <em>Journal of Educational Measurement</em>, <em>55</em>(4), 635–664. <a href="https://doi.org/10.1111/jedm.12196">https://doi.org/10.1111/jedm.12196</a>
+</div>
+</div></section><section class="quarto-appendix-contents" id="quarto-citation"><h2 class="anchored quarto-appendix-heading">Citation</h2><div><div class="quarto-appendix-secondary-label">BibTeX citation:</div><div class="code-copy-outer-scaffold"><pre class="sourceCode quarto-appendix-bibtex code-with-copy"><code class="sourceCode bibtex">@online{thompson2026,
+  author = {Thompson, W. Jake},
+  title = {Measr 2.1.0},
+  date = {2026-12-13},
+  url = {https://r-dcm.org/blog/2026-12-measr-2.1.0/},
+  langid = {en}
+}
+</code></pre><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div><div class="quarto-appendix-secondary-label">For attribution, please cite this work as:</div><div id="ref-thompson2026" class="csl-entry quarto-appendix-citeas" role="listitem">
+Thompson, W. J. (2026, December 13). <em>measr 2.1.0</em>. <a href="https://r-dcm.org/blog/2026-12-measr-2.1.0/">https://r-dcm.org/blog/2026-12-measr-2.1.0/</a>
+</div></div></section></div></main><!-- /main --><script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/r-dcm\.org");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script><script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
+  </script>
+</div> <!-- /content -->
+<footer class="footer"><div class="nav-footer">
+    <div class="nav-footer-left">
+<p><span class="faux-block"><a href="../../funding.html">Supported by IES and ATLAS.</a></span> <span class="faux-block">All content licensed under<br><a href="https://creativecommons.org/licenses/by/4.0/"><i class="fa-brands fa-creative-commons" aria-label="creative-commons"></i> <i class="fa-brands fa-creative-commons-by" aria-label="creative-commons-by"></i> Creative Commons CC BY 4.0</a></span></p>
+</div>   
+    <div class="nav-footer-center">
+      &nbsp;
+    </div>
+    <div class="nav-footer-right">
+<p><a onclick="window.scrollTo({ top: 0, behavior: 'smooth' }); return false;" role="button"> <i class="fa-solid fa-chevron-up" aria-label="chevron-up"></i> </a></p>
+</div>
+  </div>
+</footer>
+
+
+</body></html>
